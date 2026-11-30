@@ -141,3 +141,78 @@
 | Python | JS | Note |
 |---|---|---|
 | no `;` needed | `;` optional | `a; b` works but write one statement per line |
+
+---
+
+## 📌 Day 3
+
+### for loop + range() (= JS for…of / for i++)
+| Python | JS | Note |
+|---|---|---|
+| `for s in stops:` | `for (const s of stops)` | Python `for…in` gives VALUES |
+| `for x in [10, 20]` → 10, 20 | `for (x in [10, 20])` → "0", "1" | ⚠️ JS `for…in` gives indexes/keys; use `for…of` |
+| `for i in range(3):` | `for (let i = 0; i < 3; i++)` | 0, 1, 2 |
+| `range(1, 6)` | `i = 1; i < 6` | 1 to 5 (end NOT included, like slicing) |
+| `range(0, 10, 2)` | `i += 2` | 0, 2, 4, 6, 8 (step) |
+| `for ch in "SW1A":` | `for (const ch of "SW1A")` | strings loop letter by letter |
+| `:` + 4-space indent | `{ }` | loop body |
+| no `i++` | `i++` | Python uses `i += 1` |
+
+### enumerate() + zip()
+| Python | JS | Note |
+|---|---|---|
+| `for i, s in enumerate(stops):` | `stops.forEach((s, i) => …)` | index + value (Python: index FIRST) |
+| `enumerate(stops, start=1)` | `i + 1` | count from 1 |
+| `for a, b in zip(ids, names):` | `ids.map((id, i) => [id, names[i]])` | walk 2 lists together (JS has no zip) |
+| `zip` shorter list | `map` uses first list length → `undefined` | ⚠️ stops at the SHORTER list, extra items ignored |
+
+### while / break / continue / for-else
+| Python | JS | Note |
+|---|---|---|
+| `while x < 3:` | `while (x < 3) { }` | repeat while True |
+| `x += 1` | `x++` | ⚠️ no `++` in Python; forget it → infinite loop (Ctrl+C) |
+| `continue` | `continue` | skip to next item |
+| `break` | `break` | stop the loop |
+| `for … else:` | no equivalent (use a flag) | `else` runs only if the loop did NOT `break` |
+
+### Looping over a dict
+| Python | JS | Note |
+|---|---|---|
+| `for k in d:` | `for (const k in d)` | KEYS (same in both) |
+| `for v in d.values():` | `for (const v of Object.values(d))` | values |
+| `for k, v in d.items():` | `for (const [k, v] of Object.entries(d))` | both ← most used |
+| change dict while looping | changing is allowed | Python → RuntimeError; loop over `list(d.items())` |
+
+### List comprehension (= JS map / filter in one line)
+| Python | JS | Note |
+|---|---|---|
+| `[o["id"] for o in orders]` | `orders.map(o => o.id)` | map |
+| `[o for o in orders if o["city"] == "London"]` | `orders.filter(o => o.city === "London")` | filter (`if` at the END) |
+| `[o["id"] for o in orders if …]` | `.filter(…).map(…)` | filter + map together |
+| `[n * n for n in range(5)]` | `[...Array(5).keys()].map(n => n * n)` | [0, 1, 4, 9, 16] |
+| `["big" if q > 5 else "small" for q in qtys]` | `qtys.map(q => q > 5 ? "big" : "small")` | if/else goes BEFORE `for` |
+| too long to read? | long `.map().filter()` chain | use a normal `for` loop instead |
+
+### Dict & set comprehensions
+| Python | JS | Note |
+|---|---|---|
+| `{o["id"]: o for o in orders}` | `Object.fromEntries(orders.map(o => [o.id, o]))` | dict = `{key: value for …}` → lookup by id |
+| `by_id[102]` | `byId[102]` | fast lookup, no searching the list |
+| `{o["city"] for o in orders}` | `new Set(orders.map(o => o.city))` | set = `{value for …}` (no colon) → unique |
+| `{k: v * 1.2 for k, v in d.items()}` | `Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * 1.2]))` | change every value |
+| `[ ]` list · `{k: v}` dict · `{v}` set | `[]` / `{}` / `new Set()` | bracket + colon decide the type |
+
+### Useful built-ins: sum / min / max / sorted / any / all
+| Python | JS | Note |
+|---|---|---|
+| `sum([2, 3, 5])` | `arr.reduce((s, n) => s + n, 0)` | 10 |
+| `min(x)` / `max(x)` | `Math.min(...x)` / `Math.max(...x)` | |
+| `sum(o["qty"] for o in orders)` | `orders.reduce((s, o) => s + o.qty, 0)` | no `[ ]` needed inside sum |
+| `sorted(orders, key=lambda o: o["qty"])` | `[...orders].sort((a, b) => a.qty - b.qty)` | sort dicts by a field |
+| `sorted(…, reverse=True)` | `(a, b) => b.qty - a.qty` | biggest first |
+| `max(orders, key=lambda o: o["qty"])` | `orders.reduce((a, b) => a.qty > b.qty ? a : b)` | the whole order with the biggest qty |
+| `any(o["urgent"] for o in orders)` | `orders.some(o => o.urgent)` | at least one True |
+| `all(o["paid"] for o in orders)` | `orders.every(o => o.paid)` | every one True |
+| `lambda o: o["qty"]` | `o => o.qty` | tiny one-line function |
+| `sum(o["qty"] for o in orders)` ✅ / `sum['qty'] …` ❌ | `reduce(...)` | sum needs `( )`, write `o["qty"]` FIRST, then `for` |
+| `f"{o['id']}"` | `` `${o.id}` `` | quotes inside an f-string must be DIFFERENT (`'` inside `"`) |
