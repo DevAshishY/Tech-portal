@@ -216,3 +216,78 @@
 | `lambda o: o["qty"]` | `o => o.qty` | tiny one-line function |
 | `sum(o["qty"] for o in orders)` ✅ / `sum['qty'] …` ❌ | `reduce(...)` | sum needs `( )`, write `o["qty"]` FIRST, then `for` |
 | `f"{o['id']}"` | `` `${o.id}` `` | quotes inside an f-string must be DIFFERENT (`'` inside `"`) |
+
+## 📌 Day 4
+
+### def + return (= JS function)
+| Python | JS | Note |
+|---|---|---|
+| `def fee(total):` | `function fee(total) {` | ends with `:`, body indented, no `{ }` |
+| `return 0` | `return 0;` | same |
+| no `return` → `None` | no return → `undefined` | |
+| `return a, b` | `return [a, b]` | gives a TUPLE (the comma!) |
+| `x, y = func()` | `const [x, y] = func()` | unpack |
+| no arrow function (only `lambda`, 1 line) | `(t) => t > 1000 ? 0 : 100` | |
+| `delivery_fee` | `deliveryFee` | snake_case names |
+| `return qty > 10` | `return qty > 10` | comparison already IS True/False, no if needed |
+
+### Defaults + keyword args (= JS default params / options object)
+| Python | JS | Note |
+|---|---|---|
+| `def label(name, qty=1):` | `function label(name, qty = 1)` | default value |
+| `label("Ravi")` | `label("Ravi")` | qty uses default 1 |
+| `label("Ravi", express=True)` | `label("Ravi", { express: true })` | keyword arg, JS has none, uses options object |
+| `label(qty=2, name="Sara")` | ❌ no equivalent | any order when using names |
+| defaults go LAST | same in practice | `def f(qty=1, name)` → SyntaxError |
+| `stops=[]` default ❌ | JS makes a fresh `[]` each call ✅ | ⚠️ Python reuses the SAME list every call |
+| `stops=None` + `if stops is None: stops = []` ✅ | `stops = []` | the safe Python way |
+| calling with names → any order ✅ | ❌ | `def` rule (defaults last) ≠ calling rule |
+
+### *args / **kwargs (= JS ...rest / options object)
+| Python | JS | Note |
+|---|---|---|
+| `def total(*prices):` | `function total(...prices)` | any number of args |
+| `prices` is a TUPLE | `prices` is an array | |
+| `def log(event, **details):` | `function log(event, details = {})` | any number of keyword args |
+| `details` is a DICT | object | `log("x", id=1)` → `{'id': 1}` |
+| `total(*nums)` | `total(...nums)` | unpack list into args |
+| `f(**opts)` | `f({ ...opts })` | unpack dict into keyword args |
+| `*` = list/tuple, `**` = dict | `...` does both | one star vs two stars |
+| `def wrapper(*args, **kwargs):` | `(...args) => fn(...args)` | pass EVERYTHING through (decorators) |
+
+### Scope (= JS let/const scope, but different!)
+| Python | JS | Note |
+|---|---|---|
+| `COMPANY = "BJS"` at top | top-level `const` | global (module level) |
+| `x = 1` inside `def` | `let x` inside function | local, gone after the function |
+| reading a global inside `def` ✅ | ✅ | fine |
+| assigning a global inside `def` → makes a NEW local | changes the outer var | ⚠️ needs `global COMPANY` (avoid it, use return instead) |
+| `if True: y = 5` → `y` visible after ✅ | `if (true) { let y = 5 }` → y ❌ outside | ⚠️ Python has NO block scope, only function scope |
+| `for i in range(3): pass` → `i` is 2 after | `for (let i…)` → i ❌ outside | loop var survives the loop |
+
+### lambda (= JS arrow function, but tiny)
+| Python | JS | Note |
+|---|---|---|
+| `square = lambda x: x * x` | `const square = x => x * x` | |
+| `lambda a, b: a + b` | `(a, b) => a + b` | |
+| `lambda: datetime.now()` | `() => new Date()` | no args |
+| ONE expression only, no `return` keyword | `x => { ...; return y }` full body OK | need more lines? use `def` |
+| `sorted(orders, key=lambda o: o["qty"])` | `.sort((a, b) => a.qty - b.qty)` | main use: small throwaway function |
+
+### Docstrings + clean functions (= JSDoc)
+| Python | JS | Note |
+|---|---|---|
+| `"""Return the fee."""` as 1st line inside `def` | `/** Return the fee. */` ABOVE the function | docstring goes INSIDE, JSDoc goes above |
+| `help(delivery_fee)` | ❌ (only editor hover) | prints the docstring |
+| `def fee(total: float) -> int:` | `function fee(total: number): number` (TS) | type hints, optional, Python doesn't enforce them |
+| `get_order`, `calculate_fee` | `getOrder`, `calculateFee` | verb name, one function = one job |
+| `def` needs `return`, `lambda` returns automatically | `{ }` arrow needs return, `x => x*2` auto | forgot `return` → None |
+
+### Day 4 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `if coupon:` | `if (coupon) {` | no ( ) needed in Python |
+| two separate `if`s | two separate `if`s | `elif` = only ONE runs; both can be true → use 2 `if`s |
+| `total = total + 150` / `total += 150` | same | `total + 150` alone does nothing (not saved) |
+| `x * 0.9` | `x * 0.9` | 10% off |
+| `calculate_total` | `calculateTotal` | function names lowercase (Capital = class) |
