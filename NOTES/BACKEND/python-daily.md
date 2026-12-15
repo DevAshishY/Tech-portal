@@ -20,7 +20,7 @@
 | Background jobs | BullMQ / Agenda / node-cron | Celery + Celery beat |
 | HTTP client | `axios` / `fetch` | `requests` / `httpx` |
 | Tests | Jest + Supertest | pytest + httpx `AsyncClient` |
-| Lint / format | ESLint / Prettier | flake8 / isort / mypy |
+| Lint / format | ESLint / Prettier | flake8 (lint ≈ ESLint) · black + isort (format ≈ Prettier) · mypy (types ≈ tsc) |
 
 💡 Mongo gives **JS objects/arrays**; MySQL via SQLAlchemy gives **Python objects/lists**. Both leave the API as the **same JSON** React already understands.
 
@@ -104,7 +104,7 @@
 |---|---|---|
 | `t = ("Leeds", "LS1")` | `Object.freeze(["Leeds", "LS1"])` | JS has no tuple |
 | `t[0]` / `len(t)` | `t[0]` / `t.length` | reading works like a list |
-| `t[0] = "York"` | (frozen: silently ignored) | Python → TypeError |
+| `t[0] = "York"` | (frozen: ignored in sloppy mode, TypeError in strict/ESM) | Python → TypeError |
 | `t.append(x)` | frozen `t.push(x)` → TypeError | no append → AttributeError |
 | `city, pc = t` | `const [city, pc] = t` | unpacking |
 | `return a, b` | `return [a, b]` | Python returns a tuple |
@@ -122,7 +122,7 @@
 | `s.discard(v)` | `s.delete(v)` | remove, no error if missing |
 | `v in s` | `s.has(v)` | very fast check |
 | `len(s)` | `s.size` | |
-| `list(set(x))` | `[...new Set(x)]` | remove duplicates from a list |
+| `list(set(x))` | `[...new Set(x)]` | remove duplicates ⚠️ Python set LOSES order (JS Set keeps it) → keep order: `list(dict.fromkeys(x))` |
 | `a & b` | `[...a].filter(v => b.has(v))` | in BOTH |
 | `a \| b` | `new Set([...a, ...b])` | in EITHER |
 | `a - b` | `[...a].filter(v => !b.has(v))` | only in a |
@@ -181,7 +181,7 @@
 | `for k in d:` | `for (const k in d)` | KEYS (same in both) |
 | `for v in d.values():` | `for (const v of Object.values(d))` | values |
 | `for k, v in d.items():` | `for (const [k, v] of Object.entries(d))` | both ← most used |
-| change dict while looping | changing is allowed | Python → RuntimeError; loop over `list(d.items())` |
+| change dict while looping | changing is allowed | add/delete KEYS while looping → RuntimeError (changing values is OK); loop over `list(d.items())` |
 
 ### List comprehension (= JS map / filter in one line)
 | Python | JS | Note |
@@ -215,7 +215,7 @@
 | `all(o["paid"] for o in orders)` | `orders.every(o => o.paid)` | every one True |
 | `lambda o: o["qty"]` | `o => o.qty` | tiny one-line function |
 | `sum(o["qty"] for o in orders)` ✅ / `sum['qty'] …` ❌ | `reduce(...)` | sum needs `( )`, write `o["qty"]` FIRST, then `for` |
-| `f"{o['id']}"` | `` `${o.id}` `` | quotes inside an f-string must be DIFFERENT (`'` inside `"`) |
+| `f"{o['id']}"` | `` `${o.id}` `` | before 3.12 inner quotes had to be DIFFERENT; 3.12+ allows same quotes — `'` inside `"` is still the safe habit |
 
 ## 📌 Day 4
 
@@ -236,7 +236,7 @@
 |---|---|---|
 | `def label(name, qty=1):` | `function label(name, qty = 1)` | default value |
 | `label("Ravi")` | `label("Ravi")` | qty uses default 1 |
-| `label("Ravi", express=True)` | `label("Ravi", { express: true })` | keyword arg, JS has none, uses options object |
+| `label("Ravi", qty=3)` | `label("Ravi", { qty: 3 })` | keyword arg, JS has none, uses options object |
 | `label(qty=2, name="Sara")` | ❌ no equivalent | any order when using names |
 | defaults go LAST | same in practice | `def f(qty=1, name)` → SyntaxError |
 | `stops=[]` default ❌ | JS makes a fresh `[]` each call ✅ | ⚠️ Python reuses the SAME list every call |
@@ -374,7 +374,7 @@
 | package = folder + `__init__.py` | folder + `index.js` | `__init__.py` can be EMPTY, it just says "this is a package" |
 | `app/services/order/routers/v0/get.py` | same folders | |
 | `from app.services.order.routers.v0.get import …` | `import … from "../../services/order/…"` | dms-backend = ABSOLUTE imports from `app`, no `../` |
-| circular import (A↔B) → `ImportError` | circular `require` → `undefined` / half-loaded | fix: move shared code into a 3rd file |
+| circular import (A↔B) → `ImportError` or `AttributeError: partially initialized module … (circular import)` | circular `require` → `undefined` / half-loaded | fix: move shared code into a 3rd file |
 | `routers/ models/ schemas/ helpers/` | `routes/ models/ controllers/ middleware/` | dms-backend layout vs MERN layout |
 
 ### if __name__ == "__main__": (= JS require.main === module)
@@ -480,6 +480,7 @@
 ]
 ```
 Write `example/week1.py`:
+
 | # | Task | Uses |
 |---|---|---|
 | 1 | Load `orders.json` | `with open` + `json.load(f)` |
@@ -597,7 +598,7 @@ else:
 | `def __eq__(self, other): return self.oid == other.oid` | ❌ `==` can't be customised | what `==` means for your objects |
 | `def __len__(self):` | ❌ (`.length` is just a property) | what `len(o)` returns |
 | `__init__` is a dunder too | `constructor` | |
-| `print(o)` → `__repr__`, `o == p` → `__eq__`, `len(o)` → `__len__` | | Python secretly calls these |
+| `print(o)` → `__repr__`, `o == p` → `__eq__`, `len(o)` → `__len__` | `toString()` / no `==` overload / `.length` | Python secretly calls these |
 
 ### @property / @classmethod / @staticmethod (= JS get / static)
 | Python | JS | Note |
@@ -726,7 +727,7 @@ else:
 | `import functools` | ❌ | |
 | `@functools.wraps(fn)` above `def wrapper(...)` | `Object.defineProperty(wrapper, "name", {value: fn.name})` | copies the name tag 🏷️ from the gift onto the wrapping paper |
 | without it: `hello.__name__` → `"wrapper"` ❌ | `wrapped.name` → `"wrapper"` | |
-| with it: `hello.__name__` → `"hello"` ✅ | | keeps name, docstring, signature |
+| with it: `hello.__name__` → `"hello"` ✅ | `fn.name` keeps "hello" only if you return the original | keeps name, docstring, signature |
 | ⚠️ FastAPI reads the function's params → without `@wraps` routes BREAK | Express doesn't care | dms-backend ALWAYS uses it |
 
 ### ⭐ Decorator + functools.wraps (SIMPLE version, important!)
@@ -751,12 +752,12 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 |---|---|---|
 | decorator = add steps BEFORE + AFTER a function 🎀 | `const log = fn => () => { …; fn(); … }` | function itself not changed |
 | `@log` above `def make_tea` | `makeTea = log(makeTea)` | `@log` = shortcut for this |
-| `@log` runs ONCE when Python reads it | | gives back `wrapper` → now `make_tea` IS `wrapper` |
+| `@log` runs ONCE when Python reads it | `makeTea = log(makeTea)` runs once at load | gives back `wrapper` → now `make_tea` IS `wrapper` |
 | calling `make_tea()` → runs `wrapper` → wrapper calls real `make_tea` | same | |
 | without wraps: `make_tea.__name__` → `"wrapper"` 😩 | `fn.name` → `"wrapper"` | every decorated function called "wrapper" |
 | `@functools.wraps(fn)` ABOVE `def wrapper` | ❌ not needed in JS | keeps real name 🏷️ → `"make_tea"` ✅ |
 | use case: FastAPI reads name + params (`order_id: int`) | Express doesn't read params | no wraps → route / validation / `/docs` break 💥 |
-| use case: logs + `help()` show the right function | | |
+| use case: logs + `help()` show the right function | `console.trace` / stack shows `wrapper` too | |
 
 ### Decorators with arguments: check_permission (= Express middleware factory)
 | Python | JS | Note |
@@ -893,7 +894,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `datetime.strptime("2026-11-24", "%Y-%m-%d")` | `dayjs("2026-11-24")` | text → datetime (**p** = parse) |
 | `now.isoformat()` → `"2026-12-07T15:01:04+00:00"` | `toISOString()` → `"...Z"` | API JSON format |
 | `(date2 - date1).days` → `18` | `dayjs(d2).diff(d1, "day")` | subtract dates → timedelta |
-| `now.astimezone(ZoneInfo("Europe/London"))` | `dayjs.tz(...)` | UK: winter +00:00, summer +01:00 🇬🇧 |
+| `from zoneinfo import ZoneInfo` · `now.astimezone(ZoneInfo("Europe/London"))` | `dayjs.tz(...)` | UK: winter +00:00, summer +01:00 🇬🇧 |
 | store UTC in DB, convert to UK only for display | same | 🌍 |
 | `TimestampMixin`: `datetime.now(timezone.utc).replace(microsecond=0)` | `{ timestamps: true }` | drop microseconds |
 | `datetime.now(timezone.utc) + timedelta(days=7)`; `datetime.strptime("25/12/2026", "%d/%m/%Y")` | `dayjs().add(7,"day")`; `dayjs(s, "DD/MM/YYYY")` | Q: format string must MATCH the text exactly |
@@ -1081,7 +1082,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `colour: str \| None = None, page: int = Query(1, ge=1), limit: int = Query(10, le=50)` | — | Q: ⚠️ missing comma between params → SyntaxError "Perhaps you forgot a comma?" |
 | `color: str = None` works but hint lies → write `str \| None = None` | — | honest type hint (Day 9) |
 | `page: int = 1` has no ≥1 rule → `Query(1, ge=1)` → `?page=0` = 422 | — | rule needs `Query()` |
-| function needs a body: `return {...}` | — | empty def = SyntaxError |
+| function needs a body: `return {...}` | — | empty def = `IndentationError: expected an indented block` (use `pass`) |
 
 ### Swagger docs /docs (= swagger-jsdoc + swagger-ui-express, but FREE)
 | Python | JS | Note |
@@ -1192,7 +1193,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `return JSONResponse({...}, status_code=401)` without call_next | `return res.status(401)` | 🛑 block the request |
 | `app.add_middleware(Cls)` (class style) | `app.use(mw)` | dms-backend uses classes |
 | ⚠️ LAST added = OUTERMOST = runs FIRST | Express: FIRST `app.use` runs first | opposite order! 🔄 |
-| Middleware vs Depends: middleware = ALL requests, can't see route params; Depends = per route, gives a value | | |
+| Middleware vs Depends: middleware = ALL requests, can't see route params; Depends = per route, gives a value | Express `app.use(mw)` vs per-route `router.get(path, mw, handler)` | |
 | 🏢 main.py order: Idempotency → Auth → DBSession → QueueTime → DevAlert → RateLimit → HideDbError → CORS (last = outermost) | cors, json, morgan, auth, rateLimit | CORS added last → runs first ✅ |
 | `add_middleware(A)`, `(B)`, `(C)` → C runs FIRST (last added = outermost); IN: C→B→A→route, OUT: A→B→C | Express opposite | Q: ⚠️ got this wrong once; header on EVERY response → middleware ✅ |
 
@@ -1251,7 +1252,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `min_length / max_length` (str, list) | `.min() .max()` | |
 | `pattern=r"^[A-Z]"` | `.regex()` | regex rule |
 | `Field(..., description="...", examples=[...])` | `.describe()` | shows in /docs 📖 |
-| Mongoose: `{ type: Number, min: 1, max: 50, default: 1, required: true }` | | same rules, DB side |
+| `qty: int = Field(1, ge=1, le=50)` (validates the REQUEST) | Mongoose: `{ type: Number, min: 1, max: 50, default: 1, required: true }` | same rules, but Mongoose checks on DB save |
 | `name: str = Field(..., min_length=2)` · `phone: Optional[str] = None` · `rating: int = Field(5, ge=1, le=5)` | zod | Q: T93 ✅ perfect |
 
 ### Nested models & lists (= z.object inside z.object / z.array)
@@ -1336,7 +1337,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `LIMIT 20 OFFSET 40` | `.skip(40).limit(20)` | page 3 of 20 → OFFSET = (page-1)*20 |
 | `WHERE id IN (101, 102)` | `{_id:{$in:ids}}` | match any in list |
 | `LIKE 'SW1%'` | `/^SW1/` | `%` = any chars, `_` = one char |
-| `BETWEEN '2026-11-01' AND '2026-11-30'` | `{$gte, $lte}` | both ends included ⚠️ |
+| `BETWEEN '2026-11-01' AND '2026-11-30'` | `{$gte, $lte}` | both ends included ⚠️ on DATETIME `'2026-11-30'` = 00:00 → misses that day; use `created_at >= '2026-11-01' AND created_at < '2026-12-01'` |
 | order of clauses: SELECT→FROM→WHERE→ORDER BY→LIMIT | chain order free | ⚠️ wrong order = syntax error |
 | ⚠️ `ORDER_BY` → `ORDER BY` | `.sort()` | two words, a space and no underscore, or you get a syntax error |
 | ⚠️ `STATUS = 'id'` → `status = 'P'` | `find({status:"P"})` | compare against the **value** you want, not a column name |
@@ -1406,7 +1407,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `GROUP BY customer_id` | `$group:{_id:"$customerId"}` | one row per pile |
 | `WHERE status <> 'C'` | `$match` BEFORE `$group` | `<>` = `!=`; filters rows before grouping |
 | `HAVING COUNT(*) > 5` | `$match` AFTER `$group` | filters the piles after grouping |
-| ⚠️ `WHERE COUNT(*) >= 2` → "misuse of aggregate" | — | counts need HAVING, not WHERE |
+| ⚠️ `WHERE COUNT(*) >= 2` → "misuse of aggregate" (SQLite demo; MySQL: "Invalid use of group function") | — | counts need HAVING, not WHERE |
 | order: SELECT→FROM→WHERE→GROUP BY→HAVING→ORDER BY→LIMIT | pipeline stages | |
 | `AS orders` then `ORDER BY orders` | `$sort:{orders:-1}` | alias usable in ORDER BY |
 | (asked for answer) per driver: `SELECT driver_id, COUNT(*) AS orders FROM Orders GROUP BY driver_id HAVING COUNT(*) > 10` | `$group` then `$match` | "more than 10 orders" = a count → HAVING |
@@ -1523,11 +1524,11 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | Q162 | Object Relational Mapper, like Mongoose/Prisma ✅ | strictly Mongoose = ODM (documents); Prisma/Sequelize/TypeORM = ORM (SQL) |
 | Q163 | engine = one pool per app, session = one per request ✅ | session = unit of work: queries + changes → commit → close |
 | Q164 | ❌ "by session" | ⚠️ `db: Session = Depends(get_db)` — Depends calls get_db (yield db → finally close); `Session` is only the type hint |
-| Q165 | default = Python side, server_default = DB side ✅ | server_default goes into CREATE TABLE (`DEFAULT 0`), so raw SQL inserts get it too; needs text("0") |
+| Q165 | default = Python side, server_default = DB side ✅ | server_default goes into CREATE TABLE (`DEFAULT 0`), so raw SQL inserts get it too; takes a string `"0"` (→ `DEFAULT '0'`) or `text("0")` for raw SQL like `text("CURRENT_TIMESTAMP")` |
 | Q166 | access related object `reason.order_reason.name` ✅ | not a column; needs the ForeignKey; watch N+1 in loops |
 | Q167 | created_at, created_by, updated_at, updated_by, client_id ✅ | all 5, all indexed |
 | Q168 | client_id stops data leaks, is_deleted hides deleted rows ✅ | use `isnot(True)` to keep NULL rows |
-| Q169 | (asked for answer) `class DriverNotes(TimestampMixin, Base)`; `driver_id = Column(Integer, ForeignKey("Drivers.id"))`; `note = Column(String(500), nullable=False)`; `is_deleted = Column(Boolean, default=False, server_default=text("0"), nullable=False)` | Mongoose schema + timestamps | mixin first, Base last; dms real base is `(TimestampMixin, Module)` |
+| Q169 | (asked for answer) `class DriverNotes(TimestampMixin, Base)`; `driver_id = Column(Integer, ForeignKey("Drivers.id"))`; `note = Column(String(500), nullable=False)`; `is_deleted = Column(Boolean, default=False, server_default=text("0"), nullable=False)` | JS: Mongoose schema + timestamps · mixin first, Base last; dms real base is `(TimestampMixin, Module)` |
 
 ## 📌 Day 20
 
@@ -1552,7 +1553,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | `Orders.id.in_([101, 102])` | `{$in:[...]}` | trailing underscore (in is a keyword) |
 | `Orders.postcode.like("SW1%")` | `/^SW1/` | `.ilike()` = case-insensitive |
 | `.is_(None)` / `.isnot(None)` | `null` / `{$ne:null}` | IS NULL (never `== None` style in lint) |
-| `.between(start, end)` | `{$gte, $lte}` | both ends included |
+| `.between(start, end)` | `{$gte, $lte}` | both ends included ⚠️ same DATETIME trap → `>= start` and `< next_day` |
 | `or_(a == 1, b == 2)` | `{$or:[...]}` | `from sqlalchemy import or_, and_` |
 | `.filter(a, b)` comma | `{a, b}` | AND |
 | ⚠️ Python `or` inside filter → demo gave [103] instead of [102, 103] | — | SILENT wrong result 😱 use `or_()` |
@@ -1610,7 +1611,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | Q174 | no, only staged until commit ✅ | basket 🛒 → pay 💳 |
 | Q175 | reload fresh values (new id, server defaults) ✅ | receipt 📦 |
 | Q176 | extra query per row in loop; fix joinedload ✅ | also selectinload; Mongo populate |
-| Q177 | (asked for answer) `db.query(Orders).filter(Orders.is_deleted.isnot(True), Orders.client_id == cid, Orders.driver_id.is_(None)).order_by(Orders.created_at.desc()).offset((page-1)*limit).limit(limit).all()` | `find({...}).sort({createdAt:-1}).skip(20).limit(20)` | order: query → filter → order_by → offset → limit → all |
+| Q177 | (asked for answer) `db.query(Orders).filter(Orders.is_deleted.isnot(True), Orders.client_id == cid, Orders.driver_id.is_(None)).order_by(Orders.created_at.desc()).offset((page-1)*limit).limit(limit).all()` | JS: `find({...}).sort({createdAt:-1}).skip(20).limit(20)` · order: query → filter → order_by → offset → limit → all |
 
 ## 📌 Day 21
 
@@ -1633,7 +1634,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | demo output: "Detected added table 'Drivers'" → `op.create_table(...)` + `downgrade: op.drop_table(...)` | migrate-mongo: write by hand | generated file says "please adjust!" |
 | `alembic revision -m "..."` (no autogenerate) | — | empty upgrade/downgrade, write yourself (data migrations) |
 | ⚠️ rename `name` → `full_name`: autogenerate = `add_column full_name` + `drop_column name` | — | 💀 data in `name` LOST; fix by hand: `op.alter_column("Drivers", "name", new_column_name="full_name")` |
-| ⚠️ new NOT NULL column on table with rows → fails | — | add `server_default` |
+| ⚠️ new NOT NULL column on table with rows → fails | — | SQLite/Postgres fail; MySQL silently fills 0/'' → always add `server_default` so YOU choose the value |
 | ALWAYS read the generated file before running | — | may also catch unrelated diffs |
 | `alembic revision --autogenerate -m "..."` ✅; drop+add = data loss → `alter_column(new_column_name=...)` ✅ | prisma migrate dev | dms: prefix `poetry run` |
 
@@ -1654,11 +1655,11 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 |---|---|---|
 | one migration per change, clear `-m` message | same | dms names like `2026_11_19_1100-<id>_add_shunter_base_time_to_routes.py` |
 | ⚠️ NEVER edit a migration already run on staging/prod → make a NEW one | same | alembic_version says "done", so your edit never runs there |
-| ⚠️ NOT NULL column on a table with rows → demo "Cannot add a NOT NULL column with default value NULL" | — | ✅ `sa.Column("priority", sa.Integer(), nullable=False, server_default="0")` → old rows get 0 |
+| ⚠️ NOT NULL column on a table with rows → demo "Cannot add a NOT NULL column with default value NULL" | — | ✅ `sa.Column("priority", sa.Integer(), nullable=False, server_default="0")` → old rows get 0 (demo was SQLite; MySQL would silently fill 0 instead of failing) |
 | big tables (Orders): adding index/column can LOCK the table | big Mongo index = slow | coordinate with team, off-peak |
 | always write a working `downgrade()` | `down()` | |
 | files: `alembic/versions/`, `alembic.ini`, `alembic/env.py` | `migrations/` | |
-| applied migration typo → new migration ✅; NOT NULL on big table → server_default ✅ (+ tell the team: lock risk) | | |
+| applied migration typo → new migration ✅; NOT NULL on big table → server_default ✅ (+ tell the team: lock risk) | — | |
 
 ### Day 21 quiz gotchas
 | Q | Answer | Note |
@@ -1669,7 +1670,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | Q181 | read the generated file before running ✅ | renames = drop+add, unrelated diffs |
 | Q182 | reverses what upgrade did ✅ | run by `alembic downgrade -1` |
 | Q183 | two migrations on same parent → `alembic merge heads` ✅ | like git merge |
-| Q184 | existing rows need a value, else fails ✅ | demo: "Cannot add a NOT NULL column with default value NULL" |
+| Q184 | existing rows need a value, else fails ✅ | demo: "Cannot add a NOT NULL column with default value NULL" (SQLite; MySQL fills implicit 0/'') |
 
 ## 📌 Day 22
 
@@ -1702,7 +1703,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | Python (PyJWT) | JS | Note |
 |---|---|---|
 | `import jwt` (pip PyJWT 2.10) | `import jwt from "jsonwebtoken"` | |
-| `jwt.encode({"sub": ..., "exp": now + timedelta(hours=1)}, SECRET, algorithm="HS256")` | `jwt.sign({sub}, SECRET, {expiresIn:"1h"})` | exp = datetime (Day 12 timedelta) |
+| `jwt.encode({"sub": ..., "exp": now + timedelta(hours=1)}, SECRET, algorithm="HS256")` | `jwt.sign({sub}, SECRET, {expiresIn:"1h"})` | exp = datetime (Day 12 timedelta); ⚠️ `sub` must be a STRING: `str(user.id)` → else decode raises `InvalidSubjectError` |
 | `jwt.decode(token, SECRET, algorithms=["HS256"])` | `jwt.verify(token, SECRET)` | ⚠️ `algorithms=` is a LIST, plural |
 | token = `header.payload.signature` | same | |
 | payload is base64, readable WITHOUT secret (demo) | same | ⚠️ never put passwords/secrets in it |
@@ -1710,7 +1711,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | expired → `ExpiredSignatureError` | `TokenExpiredError` | → 401 |
 | catch all: `except jwt.PyJWTError` | `catch (e)` | → `HTTPException(401)` |
 | `Authorization: Bearer <token>` | same | |
-| dms: `sso_login/decorator.py` `jwt_required` / `jwt_required_async`; `Revocations` on every router; AuthMiddleware | | revocation list = logout before exp |
+| dms: `sso_login/decorator.py` `jwt_required` / `jwt_required_async`; `Revocations` on every router; AuthMiddleware | Express `passport` / jwt middleware + Redis blocklist | revocation list = logout before exp |
 | (asked for answer) read payload: YES (base64); change: NO (InvalidSignatureError); expired → `jwt.ExpiredSignatureError` → 401 | TokenExpiredError → 401 | |
 
 ### Permissions in dms-backend (= `checkPermission("...")` middleware)
@@ -2051,7 +2052,7 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 |---|---|---|
 | `bitbucket-pipelines.yml` | `.github/workflows/ci.yml` | runs on every push |
 | `definitions: steps: - step: &BuildTestOnly` + reuse with `*BuildTestOnly` | reusable workflow / composite action | YAML anchors `&` define, `*` reuse |
-| `default:` (any branch / PR) → Build Only (No Push): `docker build -f ./docker/local/Dockerfile` | `on: pull_request` | proves the image builds |
+| `default:` (push to any branch not matched elsewhere) → Build Only (No Push): `docker build -f ./docker/local/Dockerfile` | `on: push` (all branches) | proves the image builds; PRs would use a separate `pull-requests:` section (dms has none) |
 | `branches: development / staging / us-master` → Build Image Push | `on: push: branches: [...]` | image pushed → deploy (kube) |
 | `tags: '*.*.*'` → BuildAndPushTag | `on: push: tags` | versioned releases, can roll back |
 | `custom: regular_deploy_branch` | `workflow_dispatch` | manual / scheduled run |
@@ -2081,6 +2082,6 @@ make_tea()     # ⏰ start → ☕ tea → ✅ end
 | Q219 flake8 max line | "LENGT" (no number) | ⚠️ **90** (`.flake8`: `max_line_length = 90`). isort/black line_length = 82 |
 | Q220 isort checks | "SORTIG" | ⚠️ half: sorts IMPORTS — groups stdlib → 3rd party → app (`app.`), A–Z inside each; `isort -c` = check, `isort .` = fix |
 | Q221 ./start.sh | "copies example.env to .env and runs docker-compose up" ✅ | `up --build -d` → api + mysql + redis + worker + beat |
-| Q222 pipeline steps | "Build Only, Build Image Push; Sonar and Lint commented out" ✅ + bonus | Build Only = any branch; Build Image Push = development/staging/us-master/tags |
+| Q222 pipeline steps | "Build Only, Build Image Push; Sonar and Lint commented out" ✅ + bonus | Build Only = any branch; Build Image Push = development/staging/us-master; tags → BuildAndPushTag |
 | Q223 red pipeline first step | "open the failing step log and read it bottom-up" ✅ | then reproduce locally (`docker build -f ./docker/local/Dockerfile .`) |
 | Q224 5 PR checks | "up to date, make lint, pytest, migration, check_permission + client_id" ✅ | + no secrets/prints, PR description (why + how to test) |
