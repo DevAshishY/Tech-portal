@@ -1,3689 +1,2086 @@
-# 🐍 Python for dms-backend: The Complete Learning Path
+# 🧠 Daily Recall: read in 2 minutes
 
-Written for a **complete Python beginner** who knows JavaScript/React, with one goal:
-**work confidently in `dms-backend`** (FastAPI + SQLAlchemy + MySQL + Redis + Celery).
+> Read this **every morning** before starting new topics. If a line feels unclear, open that T-number in `short-notes.md`.
 
-## How to use this file
-- **Topics** are numbered **T1, T2, T3…** and **quiz questions** **Q1, Q2, Q3…** across the whole file.
-  Just tell Claude: *"teach T16"*, *"explain Q23"* or *"quiz me on Day 3"*.
-- Every topic has: 🧠 what it is · 🏠 a real-life example · 💻 code · 🟨 JS/Node comparison · 🟩 **MERN** (how you'd do it in Mongo/Express/React/Node) · ⚠️ gotchas · 🏢 where it is in dms-backend.
-  🟩 Every topic T1–T143 has a MERN block, so you learn each idea once and see it in **both** stacks.
-- Every day ends with a **quiz**. Answers are hidden in a ▶ *Answers* box; guess first, then open it.
-- Mark quiz questions: ✅ = I got it myself · 📖 = I needed an explanation (revise these!)
-- Practice code goes in [`example/`](example/) (`day2.py`, `day3.py`…).
-- After **all days + quizzes** are done → we build the **🏗️ Final Project** (at the end of this file).
+---
 
-dms-backend lives at `~/Documents/BJS/PROJECTS/backend/dms-backend`.
-
-## 🟩 MERN ↔ Python stack map (learn both side by side)
-| Job | MERN (what you know) | Python / dms-backend |
+## 🔁 MERN ↔ Python
+| Job | MERN | Python |
 |---|---|---|
-| Language | JavaScript / TypeScript | Python 3.12 |
-| Runtime | Node.js (`node app.js`) | CPython (`python3 app.py`) |
-| Package manager | npm / yarn · `package.json` | pip / **Poetry** · `pyproject.toml` |
+| Package manager | npm / yarn · `package.json` | pip / Poetry · `pyproject.toml` |
 | Dev server | `nodemon` | `uvicorn --reload` |
-| Web framework | **Express** | **FastAPI** |
 | Route | `router.get("/orders/:id", handler)` | `@router.get("/orders/{order_id}")` |
-| Middleware / shared setup | `app.use(...)`, `req.user` | middleware + **`Depends(...)`** |
-| Input validation | Joi / zod / express-validator | **Pydantic** |
-| Database | **MongoDB** (documents) | **MySQL** (tables) |
-| Data modelling / ORM | **Mongoose** schema + model | **SQLAlchemy** model |
-| Schema changes | (Mongo has no fixed schema) · migrate-mongo | **Alembic** migrations |
+| Input validation | Joi / zod / express-validator | Pydantic |
+| Database | MongoDB (documents) | MySQL (tables) |
+| Data modelling / ORM | Mongoose schema + model | SQLAlchemy model |
+| Schema changes | (Mongo has no fixed schema) · migrate-mongo | Alembic migrations |
 | Auth | `jsonwebtoken` + `bcrypt` | `pyjwt` + `passlib[argon2]` |
 | Permissions | custom middleware `checkRole("admin")` | `@check_permission("dms.order.view.read")` |
 | Cache | Redis (`ioredis`) | Redis (`redis-py`) |
-| Background jobs | BullMQ / Agenda / node-cron | **Celery** + Celery beat |
-| HTTP client | axios / fetch | `requests` / `httpx` |
-| Tests | Jest + Supertest | **pytest** + httpx `AsyncClient` |
+| Background jobs | BullMQ / Agenda / node-cron | Celery + Celery beat |
+| HTTP client | `axios` / `fetch` | `requests` / `httpx` |
+| Tests | Jest + Supertest | pytest + httpx `AsyncClient` |
 | Lint / format | ESLint / Prettier | flake8 / isort / mypy |
-| Frontend | **React** | (same React frontend calls the FastAPI API) |
 
-💡 Data from Mongo arrives as **JS objects/arrays**; data from MySQL via SQLAlchemy arrives as **Python objects / lists**, and leaves the API as the **same JSON** your React app already understands.
+💡 Mongo gives **JS objects/arrays**; MySQL via SQLAlchemy gives **Python objects/lists**. Both leave the API as the **same JSON** React already understands.
+
+---
+
+## 📌 Day 1
+- `python3 app.py` = `node app.js`
+- version → `python3 --version` (node: `node -v`)
+- just `python3` → REPL, `>>>`
+- `poetry add x` / `pip install x` = `npm install x`
+- `pyproject.toml` = `package.json`, `.venv/` = `node_modules/`
+- `pyenv` = `nvm`
+- `print("a", "b", sep="-")` → a-b
+- snake_case → `order_id`, `get_db()`
+- str, int/float, True/False, None (no undefined!), `type(x)`
+- `/` always float (10/2 = 5.0), `//` whole, `%` remainder, `**` power
+- `"5" * 2` → "55" (JS gives 10)
+- `"5" + 1` → TypeError (JS gives "51")
+- `int("3.5")` → ValueError
+- `input()` always gives str → wrap in `int()`
+- f-string: `f"Hi {name}"`, don't forget the f
+- no `{ }` → 4 spaces. `:` at the end → indent next line
+- `elif`, not else if
+- `and or not`, not `&& || !`
+- falsy: 0, "", [], {}, None, False
+- `[]` / `{}` falsy here, truthy in JS ⚠️
+- errors → read the LAST line. Name = typo, Type = mixing types, Value = bad value, Syntax = missing `:` or bracket
 
 ---
 
-## 🗺️ Index
-| Day | Topic | Topics | Quiz | Status |
-|---|---|---|---|---|
-| **Part A: Python Core** |||||
-| 1 | Basics: variables, types, f-strings, if, truthiness | T1–T15 | Q1–Q17 | ✅ |
-| 2 | Collections: list, dict, tuple, set | T16–T21 | Q18–Q27 | ✅ |
-| 3 | Loops + comprehensions | T22–T28 | Q28–Q37 | ✅ |
-| 4 | Functions | T29–T34 | Q38–Q47 | ✅ |
-| 5 | Errors & exceptions | T35–T39 | Q48–Q55 | ✅ |
-| 6 | Modules, imports, pip, venv, Poetry | T40–T44 | Q56–Q63 | ✅ |
-| 7 | Files + JSON + Week-1 test | T45–T47 | Q64–Q70 | ✅ |
-| **Part B: Intermediate Python** |||||
-| 8 | Classes & OOP | T48–T54 | Q71–Q80 | ✅ |
-| 9 | Type hints | T55–T59 | Q81–Q88 | ✅ |
-| 10 | Decorators | T60–T64 | Q89–Q96 | ✅ |
-| 11 | Iterators, generators, `with` | T65–T69 | Q97–Q103 | ✅ |
-| 12 | async/await + datetime, Decimal, enum, logging | T70–T76 | Q104–Q113 | ✅ |
-| **Part C: Backend in dms-backend** |||||
-| 13 | HTTP & REST + run dms-backend locally | T77–T80 | Q114–Q121 | ✅ |
-| 14 | FastAPI: routes, path & query params, routers | T81–T85 | Q122–Q129 | ✅ |
-| 15 | FastAPI: body, `Depends`, request/response | T86–T90 | Q130–Q137 | ✅ |
-| 16 | Pydantic schemas | T91–T96 | Q138–Q145 | ✅ |
-| 17 | SQL basics (MySQL) | T97–T100 | Q146–Q153 | ✅ |
-| 18 | SQL: joins, group by, indexes, transactions | T101–T104 | Q154–Q161 | ✅ |
-| 19 | SQLAlchemy: models & sessions | T105–T109 | Q162–Q169 | ✅ |
-| 20 | SQLAlchemy: queries & writes | T110–T114 | Q170–Q177 | ✅ |
-| 21 | Alembic migrations | T115–T118 | Q178–Q184 | ✅ |
-| 22 | Auth: hashing, JWT, permissions | T119–T123 | Q185–Q192 | ✅ |
-| 23 | Redis + Celery | T124–T128 | Q193–Q200 | ✅ |
-| 24 | Testing with pytest | T129–T133 | Q201–Q208 | ✅ |
-| **Part D: Real-world** |||||
-| 25 | Integrations: HTTP clients, retries, S3, Kafka, config | T134–T138 | Q209–Q216 | ✅ |
-| 26 | Team workflow: git, pre-commit, Docker, CI | T139–T143 | Q217–Q224 | ✅ |
-| 🏗️ | **Final Project**: build a feature in dms-backend | — | — | ⏳ |
 
----
----
+## 📌 Day 2
 
-# 📅 Day 1: The building blocks
-
-### T1. What is Python?
-🧠 Python is a programming language, and `python3` is the program that **runs** Python code, the same way `node` runs JavaScript.
-- **Interpreted:** it reads and runs your file line by line, from top to bottom. No compile step.
-- **Used for:** backends (dms-backend uses FastAPI), automation scripts, data work and AI.
-- File extension: `.py`
-
-🏠 Python is the cook and your `.py` file is the recipe. The cook follows it one line at a time, top to bottom.
-
-🟩 **MERN way:** JavaScript runs in the browser (React) **and** on the server (Node). Python runs only on the server. In MERN, the same language is used front and back; with dms-backend, React (JS) talks to a Python API over HTTP/JSON.
-
-### T2. Installing and running
-| Node.js | Python |
-|---|---|
-| `node -v` | `python3 --version` |
-| `node` (REPL) | `python3` (REPL, `>>>` prompt) |
-| `node app.js` | `python3 app.py` |
-| `npm install x` | `pip install x` / `poetry add x` |
-| `package.json` | `pyproject.toml` |
-| `node_modules/` | virtual env (`.venv/`) |
-| `nvm` (switch versions) | `pyenv` (switch versions) |
-
-📌 **`python3`, not `python`, on Ubuntu:** older Linux systems used `python` for **Python 2**, which is outdated and incompatible with Python 3. To avoid breaking old scripts, Ubuntu names the modern one `python3` (and `pip3`).
-Inside an active virtual env (or with `poetry run`), plain `python` works and points to the env's Python 3.
-_Node comparison:_ Node never split like this. There's just `node`, and you switch versions with `nvm`.
-
-```bash
-python3 --version     # Python 3.12.3
-which python3         # /usr/bin/python3, where it's installed
-python3               # opens the REPL; try 2 + 3, then exit() to leave
-python3 day1.py       # runs your file
-```
-💡 **REPL** = "Read, Eval, Print, Loop": type a line and see the result immediately, like the Chrome DevTools console.
-
-🟩 **MERN way**
-```bash
-node -v                # check version
-node app.js            # run a file
-npm init -y            # creates package.json      (Python: poetry init → pyproject.toml)
-npm install express    # adds to node_modules       (Python: poetry add fastapi)
-npx nodemon app.js     # auto-restart               (Python: uvicorn --reload)
-```
-
-### T3. Comments
-```python
-# single-line comment                 (JS: // comment)
-
-"""
-multi-line string, used as a
-multi-line comment or a "docstring"   (JS: /* ... */)
-"""
-```
-
-🟩 **MERN way:** `// one line` · `/* many lines */` · JSDoc `/** Returns the fee */` above a function (Python: docstring inside the function).
-
-### T4. `print()`: showing output
-🧠 Python's `console.log()`.
-```python
-print("Hello")                    # Hello
-print("Job", 5001, "assigned")    # Job 5001 assigned  ← commas add a space and convert types for you
-print("a", "b", sep="-")          # a-b                ← sep = what goes BETWEEN the values (default " ")
-print("Loading", end="...")       # Loading...         ← end = what goes at the END (default: new line)
-print()                           # an empty line
-```
-🟨 `console.log("Job", 5001)` is the same, but JS has no `sep`/`end` (use `.join()`).
-💡 `sep=" | "` is a **keyword argument** (a value passed by name). It's the same idea as `status_code=200` in FastAPI.
-
-🟩 **MERN way**
-```js
-console.log("Job", 5001, "assigned");     // Job 5001 assigned
-console.log(["a", "b"].join("-"));        // a-b       (Python: sep="-")
-process.stdout.write("Loading...");       // no newline (Python: end="...")
-```
-
-### T5. Variables
-🧠 A variable is a **name that points to a value**.
-🏠 A labelled box on a warehouse shelf: the label is the name, the item inside is the value, and you can swap the item at any time.
-```python
-job_id = 5001
-driver_name = "Ravi"
-driver_name = "Amit"          # reassign
-```
-| JavaScript | Python |
-|---|---|
-| `let x = 5;` / `const x = 5;` | `x = 5` |
-| `const` stops reassignment | ❌ no `const`; everything can be reassigned |
-| `MAX_QTY` | `MAX_QTY = 10`: ALL_CAPS = "treat as a constant" (convention only) |
-| `camelCase` | `snake_case` |
-
-**Naming rules** (breaking these = error):
-| Rule | ✅ OK | ❌ Error |
+### List `[ ]` (= JS array)
+| Python | JS | Note |
 |---|---|---|
-| Letters, digits, `_` only | `order_id` | `order-id` (read as minus!) |
-| Can't start with a digit | `driver_2` | `2nd_driver` → `SyntaxError: invalid decimal literal` |
-| No spaces | `job_id` | `job id` |
-| Not a keyword | `class_name` | `class`, `if`, `for`, `None` |
-| Case-sensitive | `name` ≠ `Name` | (a common bug) |
-🟨 JS allows `$` in names; Python doesn't.
+| `x = ["a", "b"]` | `const x = ["a", "b"]` | ordered, can change |
+| `x[0]` | `x[0]` | same, starts at 0 |
+| `x[-1]` | `x.at(-1)` | last item (JS `x[-1]` → undefined) |
+| `x[1:3]` | `x.slice(1, 3)` | index 1 and 2 (end 3 NOT included) |
+| `x[1:]` / `x[:2]` | `x.slice(1)` / `x.slice(0, 2)` | to the end / from the start |
+| `x[::-1]` | `[...x].reverse()` | reversed copy |
+| `len(x)` | `x.length` | function, not property |
+| `x[10]` | `x[10]` | Python → IndexError, JS → undefined |
 
-**dms-backend naming style:**
-| What | Style | Example |
+### List methods (= JS array methods)
+| Python | JS | Note |
 |---|---|---|
-| variables, functions | `snake_case` | `order_id`, `get_db()` |
-| classes | `PascalCase` | `EscalationReasons` |
-| constants | `UPPER_CASE` | `CLIENT_ID` |
-| internal/private | starts with `_` | `_TOOLBOX_SCAN_FIELDS` |
+| `x.append(v)` | `x.push(v)` | add to end |
+| `x.insert(0, v)` | `x.unshift(v)` | add at position |
+| `x.extend([a, b])` | `x.push(...arr)` | add many |
+| `x.remove(v)` | `x.splice(x.indexOf(v), 1)` | remove by VALUE, missing → ValueError |
+| `x.pop()` | `x.pop()` | remove last + return it |
+| `x.pop(0)` | `x.shift()` | remove first |
+| `v in x` | `x.includes(v)` | True / False |
+| `x.index(v)` | `x.indexOf(v)` | missing → ValueError (JS: -1) |
+| `a + b` | `[...a, ...b]` | join → new list |
+| `x.sort()` | `x.sort()` | changes x, returns None ⚠️ never `x = x.sort()` |
+| `sorted(x)` | `[...x].sort()` | NEW sorted list, x untouched |
+| `b = a` | `b = a` | same list, NOT a copy (same in JS) |
+| `b = a.copy()` | `b = [...a]` | real copy |
 
-**Handy tricks:**
-```python
-x, y = 10, 20          # several at once (matched by position)
-x, y = y, x            # swap: the right side is worked out FIRST, then assigned
-a = b = 0
-x, y = 1, 2, 3         # ❌ ValueError: too many values to unpack
-```
-⚠️ **Dynamic typing:** a variable can change type (`job = 5001`, then `job = "five"`).
+### Dict `{key: value}` (= JS object)
+| Python | JS | Note |
+|---|---|---|
+| `{"id": 1}` | `{ id: 1 }` | Python keys need quotes |
+| `d["id"]` | `d.id` / `d["id"]` | no dot access in Python (`d.id` → AttributeError) |
+| `d["x"]` missing | `d.x` | Python → KeyError, JS → undefined |
+| `d.get("x")` | `d.x` | safe → None |
+| `d.get("x", "def")` | `d.x ?? "def"` | safe + default |
+| `d["x"] = 1` | `d.x = 1` | add or change |
+| `del d["x"]` | `delete d.x` | delete (missing → KeyError) |
+| `d.pop("x", None)` | `delete d.x` | safe delete + return value |
+| `"x" in d` | `"x" in d` | same! checks KEYS |
+| `d.update({"x": 5})` | `Object.assign(d, {x: 5})` | change many |
+| `{**d, "x": 5}` | `{...d, x: 5}` | copy + change (`**` = `...`) |
+| `d.keys()` / `d.values()` / `d.items()` | `Object.keys(d)` / `values` / `entries` | |
 
-🟩 **MERN way**
-```js
-const jobId = 5001;          // const = can't reassign (Python has no const)
-let driverName = "Ravi";     // let = can reassign
-driverName = "Amit";
-let [x, y] = [10, 20];       // destructuring    (Python: x, y = 10, 20)
-[x, y] = [y, x];             // swap             (Python: x, y = y, x)
-```
-Naming: JS `camelCase` (`driverName`), Python `snake_case` (`driver_name`). Mongo documents in MERN usually use camelCase keys; MySQL columns in dms-backend use snake_case.
+### Tuple `( )` (= locked JS array)
+| Python | JS | Note |
+|---|---|---|
+| `t = ("Leeds", "LS1")` | `Object.freeze(["Leeds", "LS1"])` | JS has no tuple |
+| `t[0]` / `len(t)` | `t[0]` / `t.length` | reading works like a list |
+| `t[0] = "York"` | (frozen: silently ignored) | Python → TypeError |
+| `t.append(x)` | frozen `t.push(x)` → TypeError | no append → AttributeError |
+| `city, pc = t` | `const [city, pc] = t` | unpacking |
+| `return a, b` | `return [a, b]` | Python returns a tuple |
+| `("x",)` → tuple | `["x"]` | the COMMA makes a tuple |
+| `("x")` → str | `("x")` → string | brackets alone do nothing |
+| data changes → list · fixed → tuple | changes → array · fixed → `Object.freeze` | when to use which |
 
-### T6. Data types
-🏠 A delivery job: customer name (text), item count (whole number), weight (decimal), paid? (yes/no), driver (nothing yet).
-```python
-customer = "Ravi"     # str    text, "double" or 'single' quotes
-items = 3             # int    whole number
-weight = 12.5         # float  decimal number
-paid = True           # bool   True / False (capital!)
-driver = None         # None   "no value"
-type(items)           # <class 'int'>
-```
-| JS | Python |
-|---|---|
-| `string` | `str` |
-| `number` (one type) | `int` **and** `float` |
-| `true` / `false` | `True` / `False` |
-| `null` **and** `undefined` | just `None` |
-| `typeof x` | `type(x)` |
+### Set `{ }` (= JS Set)
+| Python | JS | Note |
+|---|---|---|
+| `{"a", "a", "b"}` | `new Set(["a", "a", "b"])` | duplicates removed → {"a", "b"} |
+| `set()` | `new Set()` | empty set |
+| `{}` | `{}` | ⚠️ empty DICT, not a set |
+| `s.add(v)` | `s.add(v)` | add |
+| `s.discard(v)` | `s.delete(v)` | remove, no error if missing |
+| `v in s` | `s.has(v)` | very fast check |
+| `len(s)` | `s.size` | |
+| `list(set(x))` | `[...new Set(x)]` | remove duplicates from a list |
+| `a & b` | `[...a].filter(v => b.has(v))` | in BOTH |
+| `a \| b` | `new Set([...a, ...b])` | in EITHER |
+| `a - b` | `[...a].filter(v => !b.has(v))` | only in a |
+| `s[0]` | `s[0]` → undefined | Python → TypeError (no index, no order) |
 
-**Maths:**
-```python
-10 / 2     # 5.0  ← / ALWAYS gives a float
-10 // 3    # 3    ← whole-number division
-10 % 3     # 1    ← remainder
-2 ** 3     # 8    ← power
-"5" * 2    # "55" ← text * int = REPEAT
-```
-🏢 If you need a whole number (page, qty, id), use `//` or `int()`, not `/`.
+### Nesting: list of dicts (= JS array of objects, real API data)
+| Python | JS | Note |
+|---|---|---|
+| `orders = [{"id": 1, "items": ["sofa"]}]` | `const orders = [{ id: 1, items: ["sofa"] }]` | JSON from API = list of dicts |
+| `orders[0]["id"]` | `orders[0].id` | index first, then key |
+| `orders[0]["items"][-1]` | `orders[0].items.at(-1)` | go one level at a time |
+| `orders.append({...})` | `orders.push({...})` | add a new order |
+| `len(orders)` | `orders.length` | how many orders |
 
-🟩 **MERN way**
-```js
-typeof "Ravi"   // "string"
-typeof 3        // "number"  ← int AND float are both "number"
-typeof 12.5     // "number"
-typeof true     // "boolean"
-typeof null     // "object"  😅 (a famous JS quirk)
-10 / 2          // 5          (Python: 5.0)
-Math.floor(10 / 3)  // 3      (Python: 10 // 3)
-```
-Mongoose types: `String`, `Number`, `Boolean`, `Date`, `null`; SQLAlchemy: `String`, `Integer`, `Float/Numeric`, `Boolean`, `DateTime`, `None`.
-
-### T7. Type conversion
-```python
-int("5")        # 5
-float("12.5")   # 12.5
-str(5001)       # "5001"
-int("3.5")      # ❌ ValueError
-int("abc")      # ❌ ValueError
-"5" + 1         # ❌ TypeError   (JS gives "51")
-```
-⚠️ Python **never** silently converts types. That means fewer hidden bugs.
-
-🟩 **MERN way**
-```js
-Number("5")       // 5        (Python: int("5"))
-parseInt("5px")   // 5        (Python: int("5px") → ValueError!)
-String(5001)      // "5001"   (Python: str(5001))
-"5" + 1           // "51"     ← JS converts silently; Python raises TypeError
-"5" * 2           // 10       ← JS converts; Python repeats: "55"
-```
-
-### T8. `input()`: reading from the keyboard
-🧠 It **always returns a `str`**, whatever is typed. The argument is just the **prompt text** (`input(123)` shows "123"; it's not the value).
-```python
-qty = int(input("Qty: "))     # convert straight away
-```
-🟨 Same as browser `prompt()`, which also returns a string.
-🏢 dms-backend doesn't use `input()`. Data comes from API requests, and FastAPI converts it using type hints (`page: int`).
-
-🟩 **MERN way**
-```js
-// Browser / React
-const qty = Number(prompt("Qty:"));        // prompt returns a string too
-// Node CLI
-const readline = require("readline");
-// Express: user input comes from the request, always strings in req.query / req.params
-const page = Number(req.query.page);       // you convert by hand   (FastAPI: page: int converts for you)
-```
-
-### T9. f-strings
-🏠 A fill-in-the-blanks SMS: "Hi {name}, your job {id} is out for delivery."
-```python
-name, job_id, price = "Ravi", 5001, 49.5
-f"Hi {name}, job {job_id}"     # Hi Ravi, job 5001
-f"Total: {price * 2}"          # maths inside {}
-f"Price: {price:.2f}"          # 49.50 ← 2 decimal places
-"Hi {name}"                    # ⚠️ no f → prints "Hi {name}" literally
-```
-🟨 JS: `` `Hi ${name}` ``. Python uses `f"..."` + `{}` with no `$`.
-🏢 `logger.info(f"Order {order_id} assigned to driver {driver_id}")`
-
-🟩 **MERN way**
-```js
-const name = "Ravi", jobId = 5001, price = 49.5;
-`Hi ${name}, job ${jobId}`;        // template literal (backticks + ${})
-`Price: ${price.toFixed(2)}`;      // 49.50            (Python: {price:.2f})
-// React JSX:
-<p>Hi {name}, job {jobId}</p>
-```
-
-### T10. Indentation = Python's `{ }`
-```python
-if paid:
-    print("Dispatch")     # inside (4 spaces)
-print("Done")             # outside
-```
-⚠️ A line ending with `:` → the next line **must** be indented, otherwise `IndentationError`.
-
-🟩 **MERN way:** JS uses `{ }` for blocks; indentation is just style (Prettier formats it). Python uses indentation as the rules.
-```js
-if (paid) {
-  console.log("Dispatch");
-}
-```
-
-### T11. `if` / `elif` / `else`
-```python
-if total > 1000:
-    fee = 0
-elif total > 500:         # JS: else if
-    fee = 50
-else:
-    fee = 100
-```
-- Every condition line ends with **`:`** · no `( )` needed · `==` / `!=` instead of `===` / `!==`
-- In a chain, **only the first True branch runs**.
-- Two separate rules that can **both** apply → use two separate `if`s, not `elif`.
-
-🟩 **MERN way**
-```js
-let fee;
-if (total > 1000) fee = 0;
-else if (total > 500) fee = 50;      // Python: elif
-else fee = 100;
-const label = total > 1000 ? "free" : "paid";   // ternary (Python: "free" if total > 1000 else "paid")
-```
-
-### T12. `and` / `or` / `not`
-```python
-if paid and driver and not cancelled:
-    print("Dispatch")
-```
-| JS | Python |
-|---|---|
-| `&&` `\|\|` `!` | `and` `or` `not` |
-
-🟩 **MERN way**
-```js
-if (paid && driver && !cancelled) { ... }      // && || !
-// Mongo query with AND / OR:
-Order.find({ paid: true, status: { $ne: "cancelled" } });            // AND
-Order.find({ $or: [{ status: "D" }, { status: "P" }] });             // OR
-```
-(SQLAlchemy: `and_`, `or_`; see T111.)
-
-### T13. Truthiness
-**Falsy:** `False`, `None`, `0`, `0.0`, `""`, `[]`, `{}`, `set()` · everything else is truthy (`[0]`, `" "`, `"0"`, `"False"` are all **truthy**).
-```python
-if not orders:
-    print("No orders today")
-```
-⚠️ `[]` and `{}` are **falsy** in Python but **truthy** in JS.
-⚠️ When `0` is a valid value (discount = 0), use `if x is None:`, not `if not x:`.
-🏢 `if not order: raise HTTPException(404, "Order not found")`
-
-🟩 **MERN way**
-```js
-if (orders.length === 0) console.log("No orders");   // [] is TRUTHY in JS, so check .length
-if (!order) return res.status(404).json({ error: "Order not found" });   // Express
-// React conditional rendering:
-{orders.length > 0 && <OrderList orders={orders} />}     // not {orders && ...} — that renders for []
-```
-
-### T14. `is None` vs `==`
-🧠 `==` = same **value** · `is` = the **same object** in memory.
-```python
-a = [1, 2]; b = [1, 2]; c = a
-a == b    # True   same contents
-a is b    # False  different lists
-a is c    # True   one list, two names
-```
-Always write `x is None` / `x is not None`:
-1. There's only one `None` object.
-2. `==` can be customised by a class and can lie; `is` can't.
-3. flake8 (used in dms-backend) flags `== None` as **E711**.
-
-⚠️ Use `is` only with `None`/`True`/`False`, never with numbers or strings.
-🏢 **The exception, SQLAlchemy filters:** `.filter(Model.column.is_(None))`, which becomes SQL `IS NULL`.
-
-🟩 **MERN way**
-```js
-if (driver === null) {...}          // null only
-if (driver == null) {...}           // null OR undefined (the one OK use of ==)
-[1,2] === [1,2]                     // false: different objects (like Python `is`)
-// Mongo: find docs where a field is null or missing
-Order.find({ driverId: null });     // SQLAlchemy: .filter(Orders.driver_id.is_(None))
-```
-
-### T15. Reading errors (tracebacks)
-Read **from the bottom up**: the last line says **what** went wrong, and the line above it says **where**.
-```
-  File "day1.py", line 3, in <module>
-    print("Job " + 5001)
-TypeError: can only concatenate str (not "int") to str
-```
-| Error | Usually means |
-|---|---|
-| `NameError` | a typo / not created yet (Python 3.12 suggests: *Did you mean…?*) |
-| `TypeError` | mixing types |
-| `IndentationError` | wrong spacing |
-| `SyntaxError` | a missing `:`, quote or bracket |
-| `ValueError` | `int("abc")` |
-
-🟩 **MERN way:** Node also prints a stack trace, but the **error message is on the top line** and the call stack is below it (Python: message at the bottom).
-```
-TypeError: Cannot read properties of undefined (reading 'name')
-    at getOrder (/app/routes/orders.js:12:20)     ← where
-```
-| Node error | Python cousin |
-|---|---|
-| `ReferenceError: x is not defined` | `NameError` |
-| `TypeError: Cannot read properties of undefined` | `AttributeError: 'NoneType' object has no attribute` |
-| `SyntaxError` | `SyntaxError` |
-
-### ⚡ Day 1 in one breath
-`python3 file.py` · no `let`/`const`/`;`/`{}` · `snake_case` · `True/False/None` · `/` gives a float · no silent type mixing · `input()` returns a str · `f"{x}"` · indent after `:` · `elif` · `and/or/not` · `[]` is falsy · `is None` · read errors bottom-up.
-
-## 📝 Quiz: Day 1 (Q1–Q17)
-| # | Question | Answer | Why |
-|---|---|---|---|
-| Q1 ✅ | `print(type(10 / 2))` | `<class 'float'>` | `/` always gives a float |
-| Q2 ✅ | `print(7 // 2, 7 % 2)` | `3 1` | whole-number division, remainder |
-| Q3 📖 | `print("Job", 5001, "done", sep=" \| ")` | `Job \| 5001 \| done` | `sep` goes between the values |
-| Q4 📖 | `name="Ravi"; print("Hi {name}")` | `Hi {name}` | no `f` |
-| Q5 📖 | `x,y=1,2; x,y=y,x; print(x,y)` | `2 1` | right side first, then assign |
-| Q6 📖 | `x=0` → `if x: yes else no` | `no` | `0` is falsy |
-| Q7 📖 | `bool("False"), bool(""), bool([]), bool(" ")` | `True False False True` | non-empty text is truthy |
-| Q8 📖 | `a=[1]; b=[1]; print(a==b, a is b)` | `True False` | same value, different objects |
-| Q9 📖 | `driver = null` valid? | ❌ | `NameError`: use `None` |
-| Q10 📖 | `2nd_driver` valid name? | ❌ | can't start with a digit |
-| Q11 📖 | `Name` same as `name`? | ❌ | case-sensitive |
-| Q12 📖 | `input()` gives an int for numbers? | ❌ | always a str |
-| Q13 📖 | `[]` acts as True? | ❌ | empty = falsy |
-| Q14 📖 | bug: `"Job " + job_id` (int) | TypeError | `f"Job {job_id}"` |
-| Q15 📖 | bug: `paid = true` / `if paid` | 2 bugs | `True` + the missing `:` |
-| Q16 📖 | bug: `qty = input(); qty * 49.5` | TypeError | `int(input())` |
-| Q17 🟡 | write: driver / two-man job / weight | see below | |
-
-```python
-weight, is_fragile, driver = 18.5, True, None
-if driver is None:
-    print("Assign a driver first")
-elif weight > 20 or is_fragile:
-    print("Two-man job")
-else:
-    print("One-man job")
-print(f"Weight: {weight:.2f} kg")     # always runs (not indented)
-```
-My mistakes: the typo `'wo-man job'` and a forgotten final print. **Read the whole requirement before finishing.**
+### Extra
+| Python | JS | Note |
+|---|---|---|
+| no `;` needed | `;` optional | `a; b` works but write one statement per line |
 
 ---
----
 
-# 📅 Day 2: Collections (list, dict, tuple, set)
-🏢 **Why it matters:** API data is almost always **lists of dicts**. JSON `[{"id": 101}]` becomes a Python list of dicts.
+## 📌 Day 3
 
-| Python | JS | Real life |
+### for loop + range() (= JS for…of / for i++)
+| Python | JS | Note |
 |---|---|---|
-| `list` `[ ]` | Array | today's delivery run, in order |
-| `dict` `{ }` | Object | one order form: field → value |
-| `tuple` `( )` | a frozen array | a postcode that must not change |
-| `set` `{ }` | `Set` | the unique cities on today's run |
+| `for s in stops:` | `for (const s of stops)` | Python `for…in` gives VALUES |
+| `for x in [10, 20]` → 10, 20 | `for (x in [10, 20])` → "0", "1" | ⚠️ JS `for…in` gives indexes/keys; use `for…of` |
+| `for i in range(3):` | `for (let i = 0; i < 3; i++)` | 0, 1, 2 |
+| `range(1, 6)` | `i = 1; i < 6` | 1 to 5 (end NOT included, like slicing) |
+| `range(0, 10, 2)` | `i += 2` | 0, 2, 4, 6, 8 (step) |
+| `for ch in "SW1A":` | `for (const ch of "SW1A")` | strings loop letter by letter |
+| `:` + 4-space indent | `{ }` | loop body |
+| no `i++` | `i++` | Python uses `i += 1` |
 
-### T16. `list`: create, index, slice
-🧠 An **ordered** collection you **can change**.
-🏠 Today's delivery run: stops in order.
-```python
-stops = ["sofa", "bed", "table"]
-stops[0]        # "sofa"   ← index starts at 0
-stops[-1]       # "table"  ← negative = from the end (JS: .at(-1))
-stops[0:2]      # ["sofa", "bed"]  ← slice [start:stop], stop NOT included
-stops[1:]       # ["bed", "table"]
-stops[::-1]     # reversed copy
-len(stops)      # 3  ← a function, not .length
-stops[10]       # ❌ IndexError: list index out of range  (JS gives undefined)
-```
-🟨 A list can hold mixed types like a JS array, but in practice keep one type per list.
-
-🟩 **MERN way**
-```js
-// Node / plain JS
-const stops = ["sofa", "bed", "table"];
-stops[0];            // "sofa"
-stops.at(-1);        // "table"   (stops[-1] is undefined in JS!)
-stops.slice(0, 2);   // ["sofa", "bed"]
-stops.length;        // 3
-[...stops].reverse();// reversed copy (.reverse() alone changes the original)
-stops[10];           // undefined  (Python: IndexError)
-
-// Express + Mongoose: a query result is an array
-const orders = await Order.find({ status: "D" });     // Python: db.query(Orders).filter(...).all()
-const first = orders[0];                              // Python: orders[0]
-res.json(orders);                                     // Python/FastAPI: return orders
-
-// React: rendering a list
-{stops.map((s, i) => <li key={i}>{s}</li>)}          // the API's Python list arrives here as a JS array
-```
-| Task | Python | JS / MERN |
+### enumerate() + zip()
+| Python | JS | Note |
 |---|---|---|
-| last item | `stops[-1]` | `stops.at(-1)` |
-| slice | `stops[0:2]` | `stops.slice(0, 2)` |
-| length | `len(stops)` | `stops.length` |
-| reversed copy | `stops[::-1]` | `[...stops].reverse()` |
-| bad index | ❌ `IndexError` | `undefined` (silent) |
-| DB rows | `db.query(Orders).all()` → list | `Order.find()` → array |
+| `for i, s in enumerate(stops):` | `stops.forEach((s, i) => …)` | index + value (Python: index FIRST) |
+| `enumerate(stops, start=1)` | `i + 1` | count from 1 |
+| `for a, b in zip(ids, names):` | `ids.map((id, i) => [id, names[i]])` | walk 2 lists together (JS has no zip) |
+| `zip` shorter list | `map` uses first list length → `undefined` | ⚠️ stops at the SHORTER list, extra items ignored |
 
-### T17. List methods + the copy trap
-```python
-stops.append("chair")       # add to the end              JS: push
-stops.insert(0, "lamp")     # add at a position            JS: splice(0,0,x)
-stops.extend(["a", "b"])    # add many                     JS: push(...arr)
-stops.pop()                 # remove + return the last     JS: pop
-stops.pop(0)                # remove + return index 0      JS: shift
-stops.remove("bed")         # remove by VALUE (first match; ValueError if missing)
-"bed" in stops              # True/False                   JS: includes
-stops.index("sofa")         # position                     JS: indexOf (but ValueError if missing)
-stops.sort()                # sorts IN PLACE, returns None ⚠️
-sorted(stops)               # returns a NEW sorted list
-stops + ["x"]               # join two lists → new list    JS: [...a, ...b]
-```
-⚠️ `stops = stops.sort()` → `stops` becomes `None`! `.sort()` changes the list and returns nothing.
-⚠️ **The copy trap:**
-```python
-a = [1, 2]
-b = a            # NOT a copy: same list
-b.append(3)      # a is now [1, 2, 3] too!
-c = a.copy()     # ✅ real copy (also: a[:] or list(a))   JS: [...a]
-```
+### while / break / continue / for-else
+| Python | JS | Note |
+|---|---|---|
+| `while x < 3:` | `while (x < 3) { }` | repeat while True |
+| `x += 1` | `x++` | ⚠️ no `++` in Python; forget it → infinite loop (Ctrl+C) |
+| `continue` | `continue` | skip to next item |
+| `break` | `break` | stop the loop |
+| `for … else:` | no equivalent (use a flag) | `else` runs only if the loop did NOT `break` |
 
-🟩 **MERN way**
-```js
-stops.push("chair");           // append
-stops.unshift("lamp");         // insert at start (insert(0, x))
-stops.push(...["a", "b"]);     // extend
-stops.pop(); stops.shift();    // pop() / pop(0)
-stops.splice(stops.indexOf("bed"), 1);   // remove("bed")
-stops.includes("bed");         // "bed" in stops
-[...stops].sort();             // sorted(stops) — .sort() alone mutates
-const c = [...a];              // a.copy()
-// Mongoose array update:
-await Order.updateOne({ _id }, { $push: { items: "chair" } });
-```
+### Looping over a dict
+| Python | JS | Note |
+|---|---|---|
+| `for k in d:` | `for (const k in d)` | KEYS (same in both) |
+| `for v in d.values():` | `for (const v of Object.values(d))` | values |
+| `for k, v in d.items():` | `for (const [k, v] of Object.entries(d))` | both ← most used |
+| change dict while looping | changing is allowed | Python → RuntimeError; loop over `list(d.items())` |
 
-### T18. `dict`: key → value
-🧠 Like a JS object. Keys are usually strings.
-🏠 One order form: each field has a value.
-```python
-order = {"id": 101, "customer": "Ravi", "qty": 2}
-order["customer"]                   # "Ravi"
-order["driver"]                     # ❌ KeyError: 'driver'
-order.get("driver")                 # None (safe)
-order.get("driver", "unassigned")   # default   JS: order.driver ?? "unassigned"
-order["driver"] = "Amit"            # add or update
-del order["qty"]                    # delete
-order.pop("qty", None)              # delete safely + return the value
-"qty" in order                      # checks KEYS
-order.update({"qty": 3, "paid": True})   # merge   JS: Object.assign / {...a, ...b}
-{**order, "qty": 5}                 # spread copy JS: {...order, qty: 5}
-order.keys(), order.values(), order.items()   # JS: Object.keys/values/entries
-```
-| JS | Python |
-|---|---|
-| `order.customer` | `order["customer"]` ⚠️ **no dot access** on dicts |
-| missing key → `undefined` | missing key → **KeyError** (use `.get`) |
-| `{id: 1}` | `{"id": 1}` (keys need quotes) |
-🏢 `app/main.py`: `sample.labels.get("handler", "unknown")`
+### List comprehension (= JS map / filter in one line)
+| Python | JS | Note |
+|---|---|---|
+| `[o["id"] for o in orders]` | `orders.map(o => o.id)` | map |
+| `[o for o in orders if o["city"] == "London"]` | `orders.filter(o => o.city === "London")` | filter (`if` at the END) |
+| `[o["id"] for o in orders if …]` | `.filter(…).map(…)` | filter + map together |
+| `[n * n for n in range(5)]` | `[...Array(5).keys()].map(n => n * n)` | [0, 1, 4, 9, 16] |
+| `["big" if q > 5 else "small" for q in qtys]` | `qtys.map(q => q > 5 ? "big" : "small")` | if/else goes BEFORE `for` |
+| too long to read? | long `.map().filter()` chain | use a normal `for` loop instead |
 
-🟩 **MERN way**
-```js
-const order = { id: 101, customer: "Ravi", qty: 2 };
-order.customer;                    // dot access (Python dicts need ["customer"])
-order.driver ?? "unassigned";      // order.get("driver", "unassigned")
-order.driver = "Amit";             // add/update
-delete order.qty;                  // del order["qty"]
-"qty" in order;                    // same!
-const updated = { ...order, qty: 5 };   // {**order, "qty": 5}
-Object.entries(order);             // order.items()
-// A Mongo document IS a JS object:  await Order.findById(id) → { _id, customer, qty }
-```
+### Dict & set comprehensions
+| Python | JS | Note |
+|---|---|---|
+| `{o["id"]: o for o in orders}` | `Object.fromEntries(orders.map(o => [o.id, o]))` | dict = `{key: value for …}` → lookup by id |
+| `by_id[102]` | `byId[102]` | fast lookup, no searching the list |
+| `{o["city"] for o in orders}` | `new Set(orders.map(o => o.city))` | set = `{value for …}` (no colon) → unique |
+| `{k: v * 1.2 for k, v in d.items()}` | `Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * 1.2]))` | change every value |
+| `[ ]` list · `{k: v}` dict · `{v}` set | `[]` / `{}` / `new Set()` | bracket + colon decide the type |
 
-### T19. `tuple`: fixed list
-🧠 Ordered, **can't change** (immutable).
-🏠 A postcode / GPS point: set once, never edited.
-```python
-depot = ("Leeds", "LS1 4AP")
-depot[0]           # "Leeds"
-depot[0] = "York"  # ❌ TypeError: 'tuple' object does not support item assignment
-city, postcode = depot     # unpacking
-single = ("x",)    # ⚠️ a 1-item tuple NEEDS the comma; ("x") is just a string
-```
-Use a **tuple** for fixed records, function returns with several values, and dict keys. Use a **list** when the contents change.
-🏢 `get_permission()` in `sso_login/decorator.py` returns a tuple: `return user, permissions`.
+### Useful built-ins: sum / min / max / sorted / any / all
+| Python | JS | Note |
+|---|---|---|
+| `sum([2, 3, 5])` | `arr.reduce((s, n) => s + n, 0)` | 10 |
+| `min(x)` / `max(x)` | `Math.min(...x)` / `Math.max(...x)` | |
+| `sum(o["qty"] for o in orders)` | `orders.reduce((s, o) => s + o.qty, 0)` | no `[ ]` needed inside sum |
+| `sorted(orders, key=lambda o: o["qty"])` | `[...orders].sort((a, b) => a.qty - b.qty)` | sort dicts by a field |
+| `sorted(…, reverse=True)` | `(a, b) => b.qty - a.qty` | biggest first |
+| `max(orders, key=lambda o: o["qty"])` | `orders.reduce((a, b) => a.qty > b.qty ? a : b)` | the whole order with the biggest qty |
+| `any(o["urgent"] for o in orders)` | `orders.some(o => o.urgent)` | at least one True |
+| `all(o["paid"] for o in orders)` | `orders.every(o => o.paid)` | every one True |
+| `lambda o: o["qty"]` | `o => o.qty` | tiny one-line function |
+| `sum(o["qty"] for o in orders)` ✅ / `sum['qty'] …` ❌ | `reduce(...)` | sum needs `( )`, write `o["qty"]` FIRST, then `for` |
+| `f"{o['id']}"` | `` `${o.id}` `` | quotes inside an f-string must be DIFFERENT (`'` inside `"`) |
 
-🟩 **MERN way:** JS has no tuple. Use an array (`const depot = ["Leeds", "LS1 4AP"]`) plus destructuring `const [city, postcode] = depot`, and `Object.freeze(depot)` if it must not change. Returning several values: `return [user, permissions]` (Python: `return user, permissions`).
+## 📌 Day 4
 
-### T20. `set`: unique items
-🧠 **No duplicates**, **no order**, super-fast `in` checks.
-🏠 Cities on today's run: London appears 5 times, but you list it once.
-```python
-cities = {"London", "Leeds", "London"}   # {'London', 'Leeds'}
-cities.add("York")
-cities.discard("Paris")     # remove, no error if missing
-unique = set(["a", "a", "b"])   # remove duplicates from a list
-a, b = {1, 2, 3}, {2, 3, 4}
-a & b    # {2, 3}       in both          (intersection)
-a | b    # {1, 2, 3, 4} in either        (union)
-a - b    # {1}          in a, not b      (difference)
-```
-⚠️ `{}` is an empty **dict**. An empty set is `set()`.
-⚠️ Sets have no index: `cities[0]` → TypeError.
-🏢 `warehouse_loading_scan.py`: `_TOOLBOX_SCAN_FIELDS = {"is_received", "picked", ...}`, used for `if field in _TOOLBOX_SCAN_FIELDS`.
+### def + return (= JS function)
+| Python | JS | Note |
+|---|---|---|
+| `def fee(total):` | `function fee(total) {` | ends with `:`, body indented, no `{ }` |
+| `return 0` | `return 0;` | same |
+| no `return` → `None` | no return → `undefined` | |
+| `return a, b` | `return [a, b]` | gives a TUPLE (the comma!) |
+| `x, y = func()` | `const [x, y] = func()` | unpack |
+| no arrow function (only `lambda`, 1 line) | `(t) => t > 1000 ? 0 : 100` | |
+| `delivery_fee` | `deliveryFee` | snake_case names |
+| `return qty > 10` | `return qty > 10` | comparison already IS True/False, no if needed |
 
-🟩 **MERN way**
-```js
-const cities = new Set(["London", "Leeds", "London"]);   // {London, Leeds}
-cities.add("York"); cities.has("Leeds"); cities.size;     // in / len
-const unique = [...new Set(list)];                        // list(set(list))
-const both = [...a].filter(x => b.has(x));                // a & b (no built-in operator)
-// Mongo: distinct values
-await Order.distinct("city");                             // SQL: SELECT DISTINCT city
-```
+### Defaults + keyword args (= JS default params / options object)
+| Python | JS | Note |
+|---|---|---|
+| `def label(name, qty=1):` | `function label(name, qty = 1)` | default value |
+| `label("Ravi")` | `label("Ravi")` | qty uses default 1 |
+| `label("Ravi", express=True)` | `label("Ravi", { express: true })` | keyword arg, JS has none, uses options object |
+| `label(qty=2, name="Sara")` | ❌ no equivalent | any order when using names |
+| defaults go LAST | same in practice | `def f(qty=1, name)` → SyntaxError |
+| `stops=[]` default ❌ | JS makes a fresh `[]` each call ✅ | ⚠️ Python reuses the SAME list every call |
+| `stops=None` + `if stops is None: stops = []` ✅ | `stops = []` | the safe Python way |
+| calling with names → any order ✅ | ❌ | `def` rule (defaults last) ≠ calling rule |
 
-### T21. Nesting: a list of dicts (the real API shape)
-```python
-orders = [
-    {"id": 101, "customer": "Ravi", "city": "London", "items": ["sofa", "bed"]},
-    {"id": 102, "customer": "Sara", "city": "Leeds",  "items": ["table"]},
+### *args / **kwargs (= JS ...rest / options object)
+| Python | JS | Note |
+|---|---|---|
+| `def total(*prices):` | `function total(...prices)` | any number of args |
+| `prices` is a TUPLE | `prices` is an array | |
+| `def log(event, **details):` | `function log(event, details = {})` | any number of keyword args |
+| `details` is a DICT | object | `log("x", id=1)` → `{'id': 1}` |
+| `total(*nums)` | `total(...nums)` | unpack list into args |
+| `f(**opts)` | `f({ ...opts })` | unpack dict into keyword args |
+| `*` = list/tuple, `**` = dict | `...` does both | one star vs two stars |
+| `def wrapper(*args, **kwargs):` | `(...args) => fn(...args)` | pass EVERYTHING through (decorators) |
+
+### Scope (= JS let/const scope, but different!)
+| Python | JS | Note |
+|---|---|---|
+| `COMPANY = "BJS"` at top | top-level `const` | global (module level) |
+| `x = 1` inside `def` | `let x` inside function | local, gone after the function |
+| reading a global inside `def` ✅ | ✅ | fine |
+| assigning a global inside `def` → makes a NEW local | changes the outer var | ⚠️ needs `global COMPANY` (avoid it, use return instead) |
+| `if True: y = 5` → `y` visible after ✅ | `if (true) { let y = 5 }` → y ❌ outside | ⚠️ Python has NO block scope, only function scope |
+| `for i in range(3): pass` → `i` is 2 after | `for (let i…)` → i ❌ outside | loop var survives the loop |
+
+### lambda (= JS arrow function, but tiny)
+| Python | JS | Note |
+|---|---|---|
+| `square = lambda x: x * x` | `const square = x => x * x` | |
+| `lambda a, b: a + b` | `(a, b) => a + b` | |
+| `lambda: datetime.now()` | `() => new Date()` | no args |
+| ONE expression only, no `return` keyword | `x => { ...; return y }` full body OK | need more lines? use `def` |
+| `sorted(orders, key=lambda o: o["qty"])` | `.sort((a, b) => a.qty - b.qty)` | main use: small throwaway function |
+
+### Docstrings + clean functions (= JSDoc)
+| Python | JS | Note |
+|---|---|---|
+| `"""Return the fee."""` as 1st line inside `def` | `/** Return the fee. */` ABOVE the function | docstring goes INSIDE, JSDoc goes above |
+| `help(delivery_fee)` | ❌ (only editor hover) | prints the docstring |
+| `def fee(total: float) -> int:` | `function fee(total: number): number` (TS) | type hints, optional, Python doesn't enforce them |
+| `get_order`, `calculate_fee` | `getOrder`, `calculateFee` | verb name, one function = one job |
+| `def` needs `return`, `lambda` returns automatically | `{ }` arrow needs return, `x => x*2` auto | forgot `return` → None |
+
+### Day 4 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `if coupon:` | `if (coupon) {` | no ( ) needed in Python |
+| two separate `if`s | two separate `if`s | `elif` = only ONE runs; both can be true → use 2 `if`s |
+| `total = total + 150` / `total += 150` | same | `total + 150` alone does nothing (not saved) |
+| `x * 0.9` | `x * 0.9` | 10% off |
+| `calculate_total` | `calculateTotal` | function names lowercase (Capital = class) |
+
+## 📌 Day 5
+
+### What an exception is (= JS thrown Error)
+| Python | JS | Note |
+|---|---|---|
+| exception = error that STOPS the program unless caught | same (thrown Error) | |
+| `int("abc")` → `ValueError` | `parseInt("abc")` → `NaN` (no error) | right type, bad value |
+| `"5" + 5` → `TypeError` | `"55"` (no error) | wrong type |
+| `order["driver"]` → `KeyError` | `undefined` (no error) | ⚠️ missing key = crash in Python |
+| `[1, 2][5]` → `IndexError` | `undefined` (no error) | ⚠️ missing index = crash |
+| `10 / 0` → `ZeroDivisionError` | `Infinity` (no error) | |
+| `None.upper()` → `AttributeError` | `null.toUpperCase()` → TypeError | |
+| `open("x.txt")` missing → `FileNotFoundError` | `ENOENT` error (fs) | |
+| many named error types | few (`Error`, `TypeError`, `RangeError`) | Python is stricter, JS often stays quiet |
+
+### try / except / else / finally (= JS try / catch / finally)
+| Python | JS | Note |
+|---|---|---|
+| `try:` | `try {` | |
+| `except ValueError:` | `catch (e) {` | ⚠️ `except`, NOT catch; Python catches BY TYPE, JS catches everything |
+| `except ValueError as e:` | `catch (e)` | `e` = the error object |
+| `except (KeyError, TypeError):` | `if (e instanceof …)` by hand | several types in one line (a tuple) |
+| `else:` | ❌ no equivalent | runs only if NO error |
+| `finally:` | `finally {` | ALWAYS runs (cleanup) |
+| specific excepts first, general last | same idea with instanceof | first match wins |
+| bare `except:` ❌ | `catch (e) {}` empty ❌ | hides bugs; if you must, log it |
+
+### raise (= JS throw)
+| Python | JS | Note |
+|---|---|---|
+| `raise ValueError("qty must be positive")` | `throw new Error("qty must be positive")` | ⚠️ `raise`, NOT throw; no `new` |
+| `raise ValueError(...)` | `throw new RangeError(...)` | pick a fitting error TYPE |
+| `except ValueError:` + `raise` | `catch (e) { log(e); throw e; }` | bare `raise` = re-throw the SAME error |
+| `str(e)` | `e.message` | the error text |
+
+### Custom exceptions (= JS class extends Error)
+| Python | JS | Note |
+|---|---|---|
+| `class OrderNotFound(Exception):` | `class OrderNotFound extends Error {` | `(Exception)` = inherits; ⚠️ brackets, not `extends` |
+| `    pass` | `{}` (empty body) | `pass` = "nothing here", body can't be empty |
+| `raise OrderNotFound("Order 5 not found")` | `throw new OrderNotFound("Order 5 not found")` | |
+| `except OrderNotFound:` | `if (e instanceof OrderNotFound)` | catch exactly this case |
+| name ends with `Error` / clear name, CapitalCase | same | `OrderNotFound`, `PaymentFailedError` |
+
+### Errors in FastAPI (= Express res.status().json())
+| Python | JS | Note |
+|---|---|---|
+| `from fastapi import HTTPException` | (Express has it built in) | |
+| `raise HTTPException(status_code=404, detail="Order not found")` | `return res.status(404).json({ detail: "Order not found" })` | ⚠️ Python RAISES it, Express RETURNS a response |
+| → `{"detail": "Order not found"}` + 404 | same JSON | FastAPI builds the response for you |
+| `status.HTTP_404_NOT_FOUND` | `404` | named constant, same number |
+| uncaught exception → 500 | uncaught → 500 (error middleware) | |
+| exception handlers | `app.use((err, req, res, next) => …)` | central place to turn errors into responses |
+| dms-backend: `response.status_code = 404` + `CustomResponseSchema(code=404, error=…)` | `res.status(404).json({...})` | team's custom style, follow what the file already uses |
+
+### Day 5 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `try: qty = int(input())` / `except ValueError: print("Invalid qty")` | `Number(x)` + `isNaN` check | JS doesn't throw, Python does |
+| loop → `return` if found, `raise` AFTER the loop | same with `throw` | ⚠️ raise inside the loop = fails on the 1st non-match |
+
+## 📌 Day 6
+
+### Importing (= JS import / require)
+| Python | JS | Note |
+|---|---|---|
+| `import json` → `json.dumps(...)` | `import fs from "fs"` | whole module, use with `module.` prefix |
+| `from datetime import datetime` | `import { readFile } from "fs"` | one name; ⚠️ order is `from … import …` (JS: import … from …) |
+| `from typing import List, Optional` | `import { a, b } from "./x"` | several names, no `{ }` |
+| `import pandas as pd` | `import * as pd from "pandas"` | alias |
+| no `export` needed | `export function fee() {}` | every top-level name is importable |
+| `from x import *` ❌ | `import * as x` (namespaced, OK) | ⚠️ Python dumps ALL names in, can't tell where they came from |
+| `from order.models import Order` | `import { Order } from "./order/models"` | dots instead of `/`, no `.py`, no `./` |
+| one import per line | one import per line | `;` works but nobody writes it |
+
+### Packages + __init__.py (= JS folder + index.js)
+| Python | JS | Note |
+|---|---|---|
+| module = one `.py` file | one `.js` file | |
+| package = folder + `__init__.py` | folder + `index.js` | `__init__.py` can be EMPTY, it just says "this is a package" |
+| `app/services/order/routers/v0/get.py` | same folders | |
+| `from app.services.order.routers.v0.get import …` | `import … from "../../services/order/…"` | dms-backend = ABSOLUTE imports from `app`, no `../` |
+| circular import (A↔B) → `ImportError` | circular `require` → `undefined` / half-loaded | fix: move shared code into a 3rd file |
+| `routers/ models/ schemas/ helpers/` | `routes/ models/ controllers/ middleware/` | dms-backend layout vs MERN layout |
+
+### if __name__ == "__main__": (= JS require.main === module)
+| Python | JS | Note |
+|---|---|---|
+| `if __name__ == "__main__":` | `if (require.main === module)` | "only when this file is RUN directly" |
+| `python3 seed.py` → `__name__` is `"__main__"` → runs | `node seed.js` → true | |
+| `import seed` → `__name__` is `"seed"` → skipped | `require("./seed")` → false | importing does NOT run it |
+| `__name__` = 2 underscores each side ("dunder") | ❌ no equivalent | |
+| dms-backend seeder: `python app/dependencies/seeder/seed.py` (+ `PYTHONPATH`) | `node seed.js` / `npm run seed` | |
+| WHY: test/start code at bottom of `fees.py` runs when `main.py` imports it 😱 | JS keeps start code in separate `server.js` | wrap it in the `if` → runs only on `python3 fees.py` |
+| `__pycache__/` folder | build/cache folder | auto speed-up cache after import, ignore + `.gitignore` |
+
+### pip + venv (= npm + node_modules)
+| Python | JS | Note |
+|---|---|---|
+| `pip install requests` | `npm install axios` | install a package |
+| `.venv/` folder | `node_modules/` | ⚠️ Python installs GLOBALLY unless a venv is active |
+| `python3 -m venv .venv` | (not needed, node_modules is per-project already) | create the private box (once per project) |
+| `source .venv/bin/activate` | ❌ no equivalent | turn it on; prompt shows `(.venv)` (each new terminal!) |
+| `deactivate` | ❌ | turn it off |
+| `pip freeze > requirements.txt` | `package.json` deps | save the list of packages |
+| `pip install -r requirements.txt` | `npm install` | install everything from the list |
+| `sudo pip install` ❌ | `npm i -g` (avoid) | breaks system Python |
+| `.venv/` in `.gitignore` | `node_modules/` in `.gitignore` | never commit it |
+| no venv → `pip install` → `error: externally-managed-environment` | ❌ (npm never blocks) | Ubuntu PROTECTS the shared Python → make + activate a venv first |
+| `--break-system-packages` ❌ | ❌ | never use it, same as `sudo pip` |
+| `python3 -m venv` fails → `sudo apt install python3-venv` | ❌ | one-time setup on Ubuntu |
+
+### Poetry (= npm, what dms-backend uses)
+| Python | JS | Note |
+|---|---|---|
+| `pyproject.toml` | `package.json` | list of packages + project info |
+| `poetry.lock` | `package-lock.json` | exact versions, commit it |
+| `poetry install` | `npm install` | install everything (makes the venv FOR you) |
+| `poetry add fastapi` | `npm install express` | add one package |
+| `poetry run uvicorn app.main:app --reload` | `npm run dev` | start dev server |
+| `poetry run pytest` | `npx jest` | run a tool inside the venv |
+| `poetry env info` | ❌ | shows where the venv is |
+| pip + venv by hand vs Poetry | ❌ | Poetry = pip + venv + requirements.txt in one tool |
+
+## 📌 Day 7
+
+### Files with `with open()` (= Node fs)
+| Python | JS | Note |
+|---|---|---|
+| `with open("a.txt", "w") as f:` | `fs.writeFileSync("a.txt", …)` | `with` = auto-close the file, even on error |
+| `"w"` | `writeFile` | ⚠️ WRITE = ERASES the file first |
+| `"a"` | `appendFile` | add to the end |
+| `"r"` (default) | `readFile` | read |
+| `f.write("101,Ravi\n")` | `writeFile(…, "101,Ravi\n")` | ⚠️ no auto newline, add `\n` yourself |
+| `f.read()` | `readFileSync(…, "utf8")` | whole file as one string |
+| `for line in f:` | streams / `readline` | line by line, memory-friendly |
+| `line.strip()` | `line.trim()` | removes the `\n` at the end |
+| `open(…, encoding="utf-8")` | `"utf8"` | for non-English text |
+| missing file + `"r"` → `FileNotFoundError` | `ENOENT` | |
+| `"w"` 3 times → only the LAST write survives | `writeFile` 3 times → same | `"a"` would keep all lines |
+
+### JSON (= JSON.parse / JSON.stringify)
+| Python | JS | Note |
+|---|---|---|
+| `import json` | built in (`JSON`) | must import in Python |
+| `json.loads(text)` | `JSON.parse(text)` | string → dict (s = string) |
+| `json.dumps(data)` | `JSON.stringify(data)` | dict → string |
+| `json.dumps(data, indent=2)` | `JSON.stringify(data, null, 2)` | pretty |
+| `json.load(f)` | `JSON.parse(fs.readFileSync(…))` | FILE → dict (no s = file) |
+| `json.dump(data, f, indent=2)` | `fs.writeFileSync(…, JSON.stringify(…))` | dict → FILE |
+| `{}` → dict, `[]` → list | object, array | |
+| `null` / `true` / `false` → `None` / `True` / `False` | same words in JS | ⚠️ capital letters in Python |
+| `json.dumps(datetime)` → TypeError ❌ | `JSON.stringify(new Date())` works ✅ | fix: `default=str` |
+| `redis.set(key, json.dumps(x))` / `json.loads(redis.get(key))` | `JSON.stringify` / `JSON.parse` | dms-backend cache pattern |
+
+### pathlib (= Node path)
+| Python | JS | Note |
+|---|---|---|
+| `from pathlib import Path` | `import path from "path"` | |
+| `Path("data") / "orders.json"` | `path.join("data", "orders.json")` | ⚠️ the `/` operator JOINS paths (not division!) |
+| `p.exists()` | `fs.existsSync(p)` | True / False |
+| `p.read_text()` | `fs.readFileSync(p, "utf8")` | no `with open` needed |
+| `p.write_text("hi")` | `fs.writeFileSync(p, "hi")` | overwrites like `"w"` |
+| `p.suffix` → `".json"` | `path.extname(p)` | |
+| `p.name` → `"orders.json"` | `path.basename(p)` | |
+| `Path(__file__).parent` | `__dirname` | folder of the current file |
+
+### Day 7 quiz + Week-1 test gotchas
+| Python | JS | Note |
+|---|---|---|
+| `json.load("orders.json")` ❌ → `with open(...) as f: json.load(f)` ✅ | `JSON.parse(fs.readFileSync(...))` | load needs the OPENED file, not its name |
+| `Json` ❌ / `json` ✅ | `JSON` | Python is case-sensitive, module names are lowercase |
+| `json.dumps(x, default=str)` | automatic | fixes datetime TypeError |
+| `totals[city] = totals.get(city, 0) + qty` | `totals[city] = (totals[city] \|\| 0) + qty` | GROUP-BY pattern ⭐ |
+| `try: … except FileNotFoundError: … else: …` | try/catch + code after | `else` = the normal path when the file was found |
+
+### 🛠️ Mini project: Week-1 test (redo it without looking!)
+`example/orders.json`:
+```json
+[
+  {"id": 1, "customer": "Ravi", "city": "London", "qty": 4, "status": "done"},
+  {"id": 2, "customer": "Sara", "city": "Leeds",  "qty": 1, "status": "done"},
+  {"id": 3, "customer": "Amit", "city": "London", "qty": 2, "status": "done"},
+  {"id": 4, "customer": "Neha", "city": "Leeds",  "qty": 7, "status": "cancelled"},
+  {"id": 5, "customer": "John", "city": "Leeds",  "qty": 3, "status": "done"}
 ]
-orders[1]["customer"]        # "Sara"
-orders[0]["items"][-1]       # "bed"
-orders.append({"id": 103, "customer": "Amit", "city": "York", "items": []})
-len(orders)                  # 3
 ```
-🟨 Same as JS `orders[1].customer`, but with `["key"]`.
-🏢 When FastAPI receives a JSON body or you build a response, this is exactly the shape you work with.
+Write `example/week1.py`:
+| # | Task | Uses |
+|---|---|---|
+| 1 | Load `orders.json` | `with open` + `json.load(f)` |
+| 2 | Skip cancelled orders | `continue` |
+| 3 | Total qty per city → `{"London": 6, "Leeds": 4}` | `totals.get(city, 0) + qty` |
+| 4 | `fee(qty)`: qty > 5 → 0, else 50 | `def` + `return` |
+| 5 | Print `London: 6 items, fee 0` | `.items()` + f-string |
+| 6 | Missing file → print `orders.json not found` | `try/except FileNotFoundError` |
+| 7 | Save totals to `summary.json` | `json.dump(totals, f, indent=2)` |
 
-🟩 **MERN way**
-```js
-const orders = [{ id: 101, customer: "Ravi", items: ["sofa", "bed"] }];
-orders[0].items.at(-1);             // "bed"
-// In Mongo, nesting is natural: an order DOCUMENT can embed its items array.
-// In MySQL (dms-backend), items live in a separate table (OrderProducts) linked by order_id.
+Expected output:
 ```
-
-## 📝 Quiz: Day 2 (Q18–Q27)
-**Q18.** `stops = ["a","b","c","d"]`: what is `stops[1:3]`? And `stops[-2]`?
-**Q19.** What does this print?
-```python
-a = [1, 2]
-b = a
-b.append(3)
-print(a)
-```
-**Q20.** `order = {"id": 1}`: what's the difference between `order["driver"]` and `order.get("driver")`?
-**Q21.** What's wrong? `stops = stops.sort()`
-**Q22.** Create an empty set. (Careful!)
-**Q23.** `print(len({"London", "Leeds", "London"}))`
-**Q24.** True or False: you can change `depot[0]` if `depot = ("Leeds", "LS1")`.
-**Q25.** `("x")`: what type is it? And `("x",)`?
-**Q26.** Using `orders` from T21, write the code to print `"bed"`.
-**Q27.** Write: given `order = {"id": 101, "qty": 2}`, print the driver or `"Not assigned"`, then set `qty` to 3 and add `"paid": True` in **one** line.
-
-<details><summary>▶ Answers</summary>
-
-- **Q18.** `["b", "c"]` (stop index 3 not included) · `"c"`
-- **Q19.** `[1, 2, 3]`: `b` is the same list, not a copy
-- **Q20.** `["driver"]` raises **KeyError**; `.get("driver")` returns `None`
-- **Q21.** `.sort()` returns `None`, so `stops` becomes `None`. Use `stops.sort()` alone, or `stops = sorted(stops)`
-- **Q22.** `set()` (`{}` is an empty dict)
-- **Q23.** `2`
-- **Q24.** False: tuples are immutable (TypeError)
-- **Q25.** `str` · `tuple`
-- **Q26.** `print(orders[0]["items"][-1])` (or `[1]`)
-- **Q27.**
-```python
-print(order.get("driver", "Not assigned"))
-order.update({"qty": 3, "paid": True})
-```
-</details>
-
----
----
-
-# 📅 Day 3: Loops + comprehensions
-
-### T22. `for` loop + `range()`
-🧠 `for x in collection:` visits each item in turn. There's no `i++` counter loop.
-🏠 A driver visiting each stop on the run.
-```python
-for stop in ["sofa", "bed", "table"]:
-    print("Deliver", stop)
-
-for i in range(3):        # 0, 1, 2           JS: for (let i=0; i<3; i++)
-for i in range(1, 6):     # 1..5 (stop not included)
-for i in range(0, 10, 2): # 0, 2, 4, 6, 8 (step 2)
-for ch in "SW1A":         # strings are loopable too
-```
-🟨 Python's `for…in` = JS's `for…of` (values). ⚠️ JS's `for…in` gives **keys**; Python's gives **values**.
-
-🟩 **MERN way**
-```js
-for (const stop of stops) console.log("Deliver", stop);   // for…of = Python for…in
-for (let i = 0; i < 3; i++) {}                             // range(3)
-stops.forEach(stop => console.log(stop));
+London: 6 items, fee 0
+Leeds: 4 items, fee 50
 ```
 
-### T23. `enumerate()` and `zip()`
-```python
-for i, stop in enumerate(stops):          # index + value   JS: stops.forEach((stop, i) => ...)
-    print(i, stop)
-for i, stop in enumerate(stops, start=1): # start counting at 1
+<details><summary>▶ Answer (only after trying!)</summary>
 
-ids = [101, 102]; names = ["Ravi", "Sara"]
-for order_id, name in zip(ids, names):     # walk two lists together
-    print(order_id, name)
-```
-⚠️ `zip` stops at the **shorter** list.
-
-🟩 **MERN way**
-```js
-stops.forEach((stop, i) => console.log(i, stop));          // enumerate
-for (const [i, stop] of stops.entries()) {}                // enumerate
-ids.map((id, i) => [id, names[i]]);                        // zip (no built-in)
-```
-
-### T24. `while`, `break`, `continue`, `else`
-```python
-attempts = 0
-while attempts < 3:            # repeat while True
-    attempts += 1              # ⚠️ no ++ in Python; use += 1
-
-for order in orders:
-    if order["status"] == "cancelled":
-        continue               # skip this one, go to the next
-    if order["id"] == 999:
-        break                  # stop the loop completely
-```
-💡 `for ... else:` the `else` runs only if the loop **didn't** `break` ("searched and not found").
-⚠️ Forgetting `attempts += 1` → an infinite loop (Ctrl+C to stop).
-
-🟩 **MERN way**
-```js
-let attempts = 0;
-while (attempts < 3) { attempts++; }      // ++ exists in JS
-for (const o of orders) {
-  if (o.status === "cancelled") continue;
-  if (o.id === 999) break;
-}
-```
-
-### T25. Looping over dicts
-```python
-order = {"id": 101, "customer": "Ravi"}
-for key in order:                 # keys
-for value in order.values():      # values
-for key, value in order.items():  # both ← most common
-    print(f"{key}: {value}")
-```
-⚠️ Don't add or remove keys of a dict **while** looping over it (RuntimeError). Loop over `list(order.items())` instead.
-🏢 `gsit/models/order_create_logs.py`: `for k, v in u.items():`
-
-🟩 **MERN way**
-```js
-for (const key in order) {}                          // keys   (careful: for…in)
-for (const [key, value] of Object.entries(order)) {  // order.items()
-  console.log(`${key}: ${value}`);
-}
-```
-
-### T26. List comprehensions
-🧠 Build a new list in **one line**: `[expression for item in collection if condition]`.
-🏠 "From today's orders, give me the IDs of the London ones."
-```python
-ids = [o["id"] for o in orders]                          # JS: orders.map(o => o.id)
-london = [o for o in orders if o["city"] == "London"]    # JS: orders.filter(...)
-london_ids = [o["id"] for o in orders if o["city"] == "London"]   # filter + map
-squares = [n * n for n in range(5)]                      # [0, 1, 4, 9, 16]
-labels = ["big" if q > 5 else "small" for q in qtys]     # if/else goes BEFORE the for
-```
-⚠️ Keep them short. If it needs two lines to read, use a normal loop.
-
-🟩 **MERN way**
-```js
-const ids = orders.map(o => o.id);
-const london = orders.filter(o => o.city === "London");
-const londonIds = orders.filter(o => o.city === "London").map(o => o.id);
-// Mongo can do the filter in the DB instead:
-await Order.find({ city: "London" }).select("_id");
-```
-
-### T27. dict & set comprehensions
-```python
-by_id = {o["id"]: o for o in orders}           # lookup table   JS: Object.fromEntries(...)
-by_id[102]["customer"]                         # fast lookup by id
-cities = {o["city"] for o in orders}           # unique values (a set)
-prices = {"sofa": 500, "bed": 300}
-with_vat = {k: v * 1.2 for k, v in prices.items()}
-```
-🏢 Building `{id: row}` lookups to avoid repeated DB queries is very common in dms-backend.
-
-🟩 **MERN way**
-```js
-const byId = Object.fromEntries(orders.map(o => [o.id, o]));   // {o.id: o for o in orders}
-const cities = new Set(orders.map(o => o.city));               // {o.city for o in orders}
-```
-
-### T28. Useful built-ins for collections
-```python
-sum([2, 3, 5])                       # 10
-min(qtys), max(qtys)
-sum(o["qty"] for o in orders)        # total qty (no [] needed inside sum)
-sorted(orders, key=lambda o: o["qty"], reverse=True)   # sort dicts by a field
-max(orders, key=lambda o: o["qty"])  # the order with the biggest qty
-any(o["urgent"] for o in orders)     # at least one True   JS: .some()
-all(o["paid"] for o in orders)       # every one True      JS: .every()
-```
-(`lambda` = a tiny inline function: T33.)
-
-🟩 **MERN way**
-```js
-orders.reduce((sum, o) => sum + o.qty, 0);          // sum(o["qty"] for o in orders)
-Math.max(...qtys);                                  // max(qtys)
-[...orders].sort((a, b) => b.qty - a.qty);          // sorted(..., key=..., reverse=True)
-orders.some(o => o.urgent); orders.every(o => o.paid);   // any / all
-// Mongo aggregation does sums in the DB:
-await Order.aggregate([{ $group: { _id: null, total: { $sum: "$qty" } } }]);
-```
-
-## 📝 Quiz: Day 3 (Q28–Q37)
-**Q28.** What numbers does `range(2, 8, 2)` give?
-**Q29.** What does this print?
-```python
-for i, s in enumerate(["a", "b"], start=1):
-    print(i, s)
-```
-**Q30.** Python has no `i++`. What do you write instead?
-**Q31.** Difference between `break` and `continue`?
-**Q32.** Rewrite with a comprehension:
-```python
-result = []
-for o in orders:
-    if o["qty"] > 2:
-        result.append(o["id"])
-```
-**Q33.** `{o["city"] for o in orders}`: what type is the result, and why use it?
-**Q34.** In JS, `for (const k in ["a","b"])` gives `"0","1"`. What does Python's `for k in ["a","b"]` give?
-**Q35.** Write one line that builds `{101: "Ravi", 102: "Sara"}` from `orders`.
-**Q36.** How do you sort `orders` by `qty`, biggest first?
-**Q37.** Write: loop over `orders`, skip cancelled ones, print `"#101 Ravi - 2 items"` for the rest, and finally print the total qty of the non-cancelled orders.
-
-<details><summary>▶ Answers</summary>
-
-- **Q28.** `2, 4, 6` (8 not included)
-- **Q29.** `1 a` then `2 b`
-- **Q30.** `i += 1`
-- **Q31.** `break` exits the whole loop; `continue` skips to the next item
-- **Q32.** `result = [o["id"] for o in orders if o["qty"] > 2]`
-- **Q33.** a `set`: the unique cities (duplicates removed)
-- **Q34.** the **values** `"a"`, `"b"`
-- **Q35.** `{o["id"]: o["customer"] for o in orders}`
-- **Q36.** `sorted(orders, key=lambda o: o["qty"], reverse=True)`
-- **Q37.**
-```python
-total = 0
-for o in orders:
-    if o["status"] == "cancelled":
-        continue
-    print(f"#{o['id']} {o['customer']} - {o['qty']} items")
-    total += o["qty"]
-print("Total:", total)
-```
-💡 Inside an f-string with `"…"`, use single quotes for keys: `o['id']`.
-</details>
-
----
----
-
-# 📅 Day 4: Functions
-🏢 **Why it matters:** every API endpoint in dms-backend is a function.
-
-### T29. `def` and `return`
-```python
-def delivery_fee(total):          # JS: function deliveryFee(total) {
-    if total > 1000:
-        return 0
-    return 100
-
-fee = delivery_fee(650)           # 100
-```
-- A function with no `return` returns **`None`** (JS returns `undefined`).
-- `return a, b` returns a **tuple** → `x, y = func()`.
-- The body is indented; `def` ends with `:`.
-🏠 A function is a machine at the depot: put an order in, get a label out.
-
-🟩 **MERN way**
-```js
-function deliveryFee(total) {
-  if (total > 1000) return 0;
-  return 100;
-}
-const deliveryFee2 = (total) => (total > 1000 ? 0 : 100);   // arrow function
-// no return → undefined (Python: None)
-```
-
-### T30. Parameters: defaults & keyword arguments
-```python
-def make_label(customer, qty=1, express=False):
-    return f"{customer} x{qty}{' EXPRESS' if express else ''}"
-
-make_label("Ravi")                        # positional + defaults
-make_label("Ravi", 3)
-make_label("Ravi", express=True)          # keyword argument: skip qty
-make_label(qty=2, customer="Sara")        # any order when using names
-```
-⚠️ Parameters with defaults must come **after** those without.
-⚠️ **Mutable default trap:**
-```python
-def add_stop(stop, stops=[]):     # ❌ the SAME list is reused on every call!
-def add_stop(stop, stops=None):   # ✅
-    if stops is None:
-        stops = []
-```
-🏢 `def retrieve_order(request: Request, order_id: int, db: Session = Depends(get_db), ...)`: defaults everywhere.
-
-🟩 **MERN way:** JS has defaults but **no keyword arguments**, so people pass an options object:
-```js
-function makeLabel(customer, { qty = 1, express = false } = {}) { ... }
-makeLabel("Ravi", { express: true });      // Python: make_label("Ravi", express=True)
-```
-
-### T31. `*args` and `**kwargs`
-```python
-def total(*prices):                # any number of positional args → a TUPLE
-    return sum(prices)
-total(10, 20, 30)                  # 60      JS: function total(...prices)
-
-def log_event(event, **details):   # any number of keyword args → a DICT
-    print(event, details)
-log_event("delivered", order_id=101, driver="Amit")
-# delivered {'order_id': 101, 'driver': 'Amit'}
-
-nums = [1, 2]; opts = {"qty": 3}
-total(*nums)                       # unpack a list into args    JS: f(...nums)
-make_label("Ravi", **opts)         # unpack a dict into keyword args
-```
-🏢 Decorators in dms-backend use `def wrapper(*args, **kwargs):` to pass **anything** through (Day 10).
-
-🟩 **MERN way**
-```js
-function total(...prices) { return prices.reduce((a, b) => a + b, 0); }   // *args
-function logEvent(event, details = {}) {}                                  // **kwargs ≈ options object
-total(...nums);                                                            // f(*nums)
-// Express middleware passes everything through: (req, res, next) => next()
-```
-
-### T32. Scope
-```python
-COMPANY = "BJS"            # global (module level)
-def f():
-    x = 1                  # local: only exists inside f
-    print(COMPANY)         # reading a global is fine
-```
-⚠️ Assigning to a global inside a function creates a **new local** unless you write `global COMPANY` (avoid this; pass values in and return them instead).
-🟨 Python has **no block scope**: a variable made inside `if`/`for` is visible after it, in the same function.
-
-🟩 **MERN way:** JS `let`/`const` are **block-scoped** (`if (x) { let y }` → y not visible outside); Python has **function scope** only. Module-level variables in Node are private to the file unless exported.
-
-### T33. `lambda`
-```python
-square = lambda x: x * x                         # JS: const square = x => x * x
-sorted(orders, key=lambda o: o["qty"])
-```
-Only **one expression**, with no statements. For anything bigger, use `def`.
-🏢 `default=lambda: datetime.now(timezone.utc)` in `timestampmixin.py`: a function called each time a row is created.
-
-🟩 **MERN way:** arrow functions are much more powerful than Python lambdas: they can have full bodies `x => { ...; return y; }`. Python `lambda` = one expression only.
-
-### T34. Docstrings & clean functions
-```python
-def delivery_fee(total: float) -> int:
-    """Return the delivery fee in pounds for an order total."""
-    ...
-```
-- The first string inside a function = its **docstring** (shown by `help()` and editors).
-- One function = one job. Name it with a verb: `get_order`, `calculate_fee`.
-🏢 `retrieve_order` in `order/routers/v0/get.py` has a long docstring with Parameters/Returns/Raises.
-
-🟩 **MERN way**
-```js
-/**
- * Return the delivery fee for an order total.
- * @param {number} total
- * @returns {number}
- */
-function deliveryFee(total) {}
-```
-
-## 📝 Quiz: Day 4 (Q38–Q47)
-**Q38.** What does a function return if it has no `return`?
-**Q39.** What does `make_label("Ravi", express=True)` mean? Which parameter got the default?
-**Q40.** Is this valid? `def f(a=1, b):`
-**Q41.** Inside `def f(*args)`, what type is `args`? And `kwargs` inside `def f(**kwargs)`?
-**Q42.** What's the bug?
-```python
-def add_item(item, cart=[]):
-    cart.append(item)
-    return cart
-```
-**Q43.** `def pair(): return 1, 2`. How do you get both values into `a` and `b`?
-**Q44.** Convert to a lambda: `def double(x): return x * 2`
-**Q45.** What does `f(*[1, 2, 3])` do?
-**Q46.** In JS, `if (true) { let x = 1 }` → `x` is not visible outside. In Python, after `if True: x = 1`, is `x` visible?
-**Q47.** Write `calculate_total(qty, unit_price, coupon=None, express=False)` that returns the total: 10% off if there's a coupon, plus 150 if express.
-
-<details><summary>▶ Answers</summary>
-
-- **Q38.** `None`
-- **Q39.** keyword argument `express=True`; `qty` used its default `1`
-- **Q40.** ❌ SyntaxError: defaults must come after non-defaults
-- **Q41.** `tuple` · `dict`
-- **Q42.** mutable default: the same list is shared between calls. Use `cart=None` and create a list inside.
-- **Q43.** `a, b = pair()`
-- **Q44.** `double = lambda x: x * 2`
-- **Q45.** unpacks the list: same as `f(1, 2, 3)`
-- **Q46.** ✅ yes: no block scope in Python
-- **Q47.**
-```python
-def calculate_total(qty, unit_price, coupon=None, express=False):
-    total = qty * unit_price
-    if coupon:
-        total *= 0.9
-    if express:
-        total += 150
-    return total
-```
-</details>
-
----
----
-
-# 📅 Day 5: Errors & exceptions
-🏢 **Why it matters:** every dms-backend route uses `try/except` and returns 404/400 errors.
-
-### T35. What an exception is
-🧠 An error that **stops** the program unless you **catch** it.
-🏠 A parcel is damaged: either someone handles it (catch), or the whole line stops (crash).
-Common ones: `ValueError`, `TypeError`, `KeyError`, `IndexError`, `ZeroDivisionError`, `FileNotFoundError`, `AttributeError` (`None.upper()`).
-
-🟩 **MERN way:** JS has fewer built-in error types (`Error`, `TypeError`, `RangeError`, `SyntaxError`). Reading a missing key or index gives `undefined`, not an error. Python raises `KeyError`/`IndexError` instead.
-
-### T36. `try` / `except` / `else` / `finally`
-```python
-try:
-    qty = int(user_input)
-except ValueError:                       # catch a SPECIFIC error
-    qty = 1
-except (KeyError, TypeError) as e:       # several types; e = the error object
-    print("Problem:", e)
-else:
-    print("ran only if NO error")
-finally:
-    print("ALWAYS runs (cleanup)")       # JS: finally
-```
-🟨 JS: `try {} catch (e) {}` catches **everything**. Python catches **by type**.
-⚠️ Avoid a bare `except:` or a broad `except Exception:` that hides bugs. If you must, **log** it.
-⚠️ Order matters: put specific exceptions before general ones.
-
-🟩 **MERN way**
-```js
-try {
-  const qty = Number(input);
-  if (Number.isNaN(qty)) throw new Error("bad qty");
-} catch (e) {                 // catches EVERYTHING — check type by hand:
-  if (e instanceof TypeError) {}
-} finally {
-  cleanup();
-}
-// Express async route: wrap in try/catch or use express-async-errors
-```
-
-### T37. `raise`
-```python
-def set_qty(qty):
-    if qty <= 0:
-        raise ValueError("qty must be positive")     # JS: throw new Error(...)
-    return qty
-
-try:
-    ...
-except ValueError:
-    raise                         # re-raise the same error after logging it
-```
-
-🟩 **MERN way:** `throw new Error("qty must be positive")` · re-throw: `catch (e) { log(e); throw e; }`.
-
-### T38. Custom exceptions
-```python
-class OrderNotFound(Exception):
-    pass
-
-raise OrderNotFound(f"Order {order_id} not found")
-```
-🧠 A class that **inherits** from `Exception` (classes: Day 8). Callers can catch exactly this case.
-
-🟩 **MERN way**
-```js
-class OrderNotFound extends Error {
-  constructor(msg) { super(msg); this.name = "OrderNotFound"; this.status = 404; }
-}
-throw new OrderNotFound(`Order ${id} not found`);
-```
-
-### T39. Errors in FastAPI
-```python
-from fastapi import HTTPException, status
-
-if not order:
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
-```
-- FastAPI turns `HTTPException` into a JSON response: `{"detail": "Order not found"}` with status 404.
-- An uncaught exception → **500 Internal Server Error**.
-🏢 `retrieve_order` (`order/routers/v0/get.py`) sets `response.status_code = 404` and returns `CustomResponseSchema(code=404, error="Order Not Found")`. That's the team's **custom response style**; follow whichever pattern the file you're editing already uses.
-
-🟩 **MERN way**
-```js
-// Express
-router.get("/orders/:id", async (req, res, next) => {
-  const order = await Order.findById(req.params.id);
-  if (!order) return res.status(404).json({ detail: "Order not found" });   // FastAPI: raise HTTPException(404)
-  res.json(order);
-});
-// central error handler (≈ FastAPI exception handlers)
-app.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.message }));
-```
-
-## 📝 Quiz: Day 5 (Q48–Q55)
-**Q48.** Which exception does `int("abc")` raise? And `{"a": 1}["b"]`?
-**Q49.** When does the `finally` block run?
-**Q50.** When does the `else` block of a `try` run?
-**Q51.** What's the JS `throw new Error("x")` in Python?
-**Q52.** Why is `except:` (bare) bad?
-**Q53.** What HTTP status does FastAPI return for an uncaught exception?
-**Q54.** Fix it so that bad input prints `"Invalid qty"` instead of crashing: `qty = int(input("Qty: "))`
-**Q55.** Write `get_order(orders, order_id)` that returns the matching dict or raises `ValueError(f"Order {order_id} not found")`.
-
-<details><summary>▶ Answers</summary>
-
-- **Q48.** `ValueError` · `KeyError`
-- **Q49.** always: error or not
-- **Q50.** only when the `try` block raised **no** error
-- **Q51.** `raise Exception("x")` (better: a specific type like `ValueError`)
-- **Q52.** it catches everything, even typos and Ctrl+C, and hides real bugs
-- **Q53.** 500
-- **Q54.**
-```python
-try:
-    qty = int(input("Qty: "))
-except ValueError:
-    print("Invalid qty")
-```
-- **Q55.**
-```python
-def get_order(orders, order_id):
-    for o in orders:
-        if o["id"] == order_id:
-            return o
-    raise ValueError(f"Order {order_id} not found")
-```
-</details>
-
----
----
-
-# 📅 Day 6: Modules, imports, pip, venv, Poetry
-
-### T40. Importing
-```python
-import json                          # whole module → json.dumps(...)
-from datetime import datetime        # one name     → datetime.now()
-from typing import List, Optional    # several names
-import pandas as pd                  # alias
-```
-| JS (ES modules) | Python |
-|---|---|
-| `import fs from "fs"` | `import os` |
-| `import { a, b } from "./x"` | `from x import a, b` |
-| `import * as pd from "pandas"` | `import pandas as pd` |
-| `export` | nothing needed: every top-level name is importable |
-⚠️ Avoid `from x import *` (you can't tell where names came from).
-
-🟩 **MERN way**
-```js
-import express from "express";            // import json
-import { readFile } from "fs/promises";   // from x import a
-import * as path from "path";             // import pandas as pd
-export function fee() {}                  // Python: no export needed
-// CommonJS (older Node): const express = require("express"); module.exports = {...}
-```
-
-### T41. Packages, `__init__.py`, absolute imports
-🧠 **module** = one `.py` file · **package** = a folder with an `__init__.py` file (like `index.js`).
-🏢 dms-backend uses **absolute imports from `app`**:
-```python
-from app.dependencies.config.database import get_db
-from app.services.order.models.escalation_reasons import EscalationReasons
-```
-`app/services/order/routers/v0/get.py` maps to the import path `app.services.order.routers.v0.get` (dots instead of slashes, no `.py`).
-⚠️ A circular import (A imports B, B imports A) causes `ImportError`. Move shared code into a third module.
-
-🟩 **MERN way:** a folder with `index.js` ≈ a package with `__init__.py`. Typical MERN layout: `routes/`, `controllers/`, `models/`, `middleware/`. dms-backend: `app/services/<module>/{routers, models, schemas, helpers}`.
-
-### T42. `if __name__ == "__main__":`
-```python
-def main():
-    print("running")
-
-if __name__ == "__main__":     # True only when this file is RUN directly
-    main()                     # False when it's IMPORTED by another file
-```
-🟨 Like Node's `if (require.main === module)`.
-🏢 Seeder: `python app/dependencies/seeder/seed.py` (with `PYTHONPATH` set so `app.` imports work).
-
-🟩 **MERN way:** CommonJS: `if (require.main === module) main();` · ES modules: compare `import.meta.url` with the file in `process.argv[1]`. In practice, MERN projects keep the "start" code in a separate `server.js` / `index.js`, and that's what `npm start` runs.
-
-### T43. pip & virtual environments
-🧠 **pip** installs packages. A **virtual env (venv)** is a private folder of packages for **one project**, so projects don't clash.
-```bash
-python3 -m venv .venv          # create      (like a local node_modules)
-source .venv/bin/activate      # activate    (the prompt shows (.venv))
-pip install requests           # install into the venv only
-pip freeze > requirements.txt  # list installed packages
-deactivate
-```
-⚠️ Never `sudo pip install`: it breaks the system Python.
-
-🟩 **MERN way:** Node doesn't need a venv, because `node_modules/` is already per-project. `npm install` = `pip install` inside an active venv. Global installs: `npm i -g` (avoid, like `sudo pip`).
-
-### T44. Poetry (what dms-backend uses)
-| npm | Poetry |
-|---|---|
-| `package.json` | `pyproject.toml` |
-| `package-lock.json` | `poetry.lock` |
-| `npm install` | `poetry install` |
-| `npm install x` | `poetry add x` |
-| `npm run dev` | `poetry run uvicorn app.main:app --reload` |
-| `npx x` | `poetry run x` |
-```bash
-cd ~/Documents/BJS/PROJECTS/backend/dms-backend
-poetry env use python3.12
-poetry install
-poetry env info          # where the venv is
-poetry run python -c "import fastapi; print(fastapi.__version__)"
-```
-🏢 `pyproject.toml` lists fastapi, sqlalchemy, alembic, celery, redis, pydantic and more. Python `^3.12`.
-
-🟩 **MERN way**
-```bash
-npm install            # poetry install
-npm install express    # poetry add fastapi
-npm run dev            # poetry run uvicorn app.main:app --reload
-npx jest               # poetry run pytest
-```
-
-## 📝 Quiz: Day 6 (Q56–Q63)
-**Q56.** What makes a folder a Python package?
-**Q57.** Write the import for `get_db` from `app/dependencies/config/database.py`.
-**Q58.** What is `__name__` when a file is imported rather than run?
-**Q59.** Why use a virtual environment?
-**Q60.** Poetry's equivalent of `package-lock.json`?
-**Q61.** How do you run uvicorn with the project's venv using Poetry?
-**Q62.** Difference between `import json` and `from json import dumps`?
-**Q63.** What's wrong with `sudo pip install fastapi`?
-
-<details><summary>▶ Answers</summary>
-
-- **Q56.** an `__init__.py` file inside it
-- **Q57.** `from app.dependencies.config.database import get_db`
-- **Q58.** the module's import name (e.g. `"app.utils.x"`), not `"__main__"`
-- **Q59.** each project gets its own package versions, with no clashes and no system breakage
-- **Q60.** `poetry.lock`
-- **Q61.** `poetry run uvicorn app.main:app --reload`
-- **Q62.** the first gives you `json.dumps(...)`; the second gives you `dumps(...)` directly
-- **Q63.** it installs into the system Python, which can break the OS. Use a venv/Poetry
-</details>
-
----
----
-
-# 📅 Day 7: Files + JSON + Week-1 test
-
-### T45. Reading & writing files with `with`
-```python
-with open("orders.txt", "w") as f:        # w = write (overwrite) · a = append · r = read (default)
-    f.write("101,Ravi\n")
-
-with open("orders.txt") as f:
-    for line in f:                        # line by line (memory-friendly)
-        print(line.strip())               # strip() removes the trailing \n
-```
-🧠 `with` **closes the file automatically**, even after an error (more on `with`: T68).
-🟨 Node: `fs.readFileSync` / `fs.writeFileSync`.
-⚠️ `"w"` erases the file first! Add `encoding="utf-8"` for non-English text.
-
-🟩 **MERN way**
-```js
-import { readFile, writeFile, appendFile } from "fs/promises";
-await writeFile("orders.txt", "101,Ravi\n");       // "w"
-await appendFile("orders.txt", "102,Sara\n");      // "a"
-const text = await readFile("orders.txt", "utf8"); // "r"
-// Node streams handle big files line by line (like `for line in f`)
-```
-
-### T46. JSON
 ```python
 import json
-text = '{"id": 101, "driver": null, "paid": true}'
-data = json.loads(text)        # str → dict   {'id': 101, 'driver': None, 'paid': True}
-back = json.dumps(data)        # dict → str   JS: JSON.stringify
-json.dumps(data, indent=2)     # pretty
 
-with open("orders.json") as f:
-    orders = json.load(f)      # file → Python      (no s = file)
-with open("out.json", "w") as f:
-    json.dump(orders, f, indent=2)
-```
-| JSON | Python |
-|---|---|
-| object `{}` | `dict` |
-| array `[]` | `list` |
-| `null` / `true` / `false` | `None` / `True` / `False` |
-⚠️ `json.dumps` fails on `datetime` and `Decimal` → convert them first (`str(x)`), or use `default=str`.
-🏢 `department.py`: `redis_client.set(key, json.dumps(...))` and `json.loads(redis_client.get(key))`.
 
-🟩 **MERN way**
-```js
-const data = JSON.parse(text);           // json.loads
-const back = JSON.stringify(data, null, 2);   // json.dumps(data, indent=2)
-// Express: express.json() parses request bodies; res.json() sends JSON (FastAPI does both for you)
-// Dates: JSON.stringify(new Date()) works (ISO string) — Python's json.dumps(datetime) fails
-```
+def fee(qty):
+    if qty > 5:
+        return 0
+    return 50
 
-### T47. `pathlib`
-```python
-from pathlib import Path
-p = Path("data") / "orders.json"      # join paths with /
-p.exists(); p.read_text(); p.write_text("hi"); p.suffix   # ".json"
-Path(__file__).parent                 # the folder of the current file
-```
-🏢 `escalation_reasons.py` imports `Path` and `get_project_root()` to locate seed JSON files.
-
-🟩 **MERN way:** `import path from "path"; path.join("data", "orders.json"); path.extname(f)` · current folder: `__dirname` (CommonJS) or `import.meta.dirname` (ESM). Python: `Path("data") / "orders.json"`, `Path(__file__).parent`.
-
-## 📝 Quiz: Day 7 (Q64–Q70)
-**Q64.** Why use `with open(...)` instead of `f = open(...)`?
-**Q65.** Difference between `json.loads` and `json.load`?
-**Q66.** What does JSON `null` become in Python?
-**Q67.** What does mode `"w"` do to an existing file?
-**Q68.** `json.dumps({"at": datetime.now()})` fails. Why, and what's the fix?
-**Q69.** How do you build the path `data/orders.json` with pathlib?
-**Q70.** ⭐ **Week-1 test** (Days 1–7). Write `example/week1.py`:
-1. Load `orders.json` (create it: a list of 5 orders with `id`, `customer`, `city`, `qty`, `status`).
-2. Skip cancelled orders.
-3. Group by city: `{"London": 6, "Leeds": 1}` (total qty per city).
-4. Write a function `fee(qty)` (qty > 5 → 0, else 50) and print each city with its total and fee.
-5. Handle a missing file with `try/except FileNotFoundError`.
-6. Save the summary to `summary.json`.
-
-<details><summary>▶ Answers</summary>
-
-- **Q64.** the file always gets closed, even if an error happens
-- **Q65.** `loads` reads from a **string**; `load` reads from a **file**
-- **Q66.** `None`
-- **Q67.** empties it first (overwrites)
-- **Q68.** a datetime isn't JSON-serialisable → `json.dumps(data, default=str)` or `.isoformat()`
-- **Q69.** `Path("data") / "orders.json"`
-- **Q70.** a reviewed solution goes here after you write it ✍️
-</details>
-
----
----
-
-# 📅 Day 8: Classes & OOP
-🏢 **Why it matters:** every database table in dms-backend is a class (`class EscalationReasons(TimestampMixin, Module)`), and so is every schema.
-
-### T48. `class`, `__init__`, `self`
-🧠 A **class** is a blueprint; an **object (instance)** is one thing built from it.
-🏠 "Order form" is the class; order #101 filled in for Ravi is an instance.
-```python
-class Order:
-    def __init__(self, order_id, customer, qty=1):   # constructor   JS: constructor(...)
-        self.order_id = order_id                       # self = this object   JS: this
-        self.customer = customer
-        self.qty = qty
-
-o = Order(101, "Ravi", 2)      # no `new` keyword!
-o.customer                     # "Ravi"  ← dot access on objects (unlike dicts)
-```
-| JS | Python |
-|---|---|
-| `constructor(a)` | `def __init__(self, a)` |
-| `this.a` | `self.a` |
-| `new Order(1)` | `Order(1)` |
-⚠️ `self` must be the **first parameter** of every method, written explicitly. Forgetting it → `TypeError: takes 0 positional arguments but 1 was given`.
-
-🟩 **MERN way**
-```js
-class Order {
-  constructor(orderId, customer, qty = 1) {   // __init__
-    this.orderId = orderId;                   // self.order_id
-    this.customer = customer;
-    this.qty = qty;
-  }
-}
-const o = new Order(101, "Ravi", 2);          // needs `new` (Python doesn't)
-```
-In MERN you rarely write classes for data: a **Mongoose model** is your class (`new Order({...})`). In dms-backend, a **SQLAlchemy model** class plays that role.
-
-### T49. Methods
-```python
-class Order:
-    def __init__(self, qty, unit_price):
-        self.qty = qty
-        self.unit_price = unit_price
-
-    def total(self):                      # method = a function inside a class
-        return self.qty * self.unit_price
-
-    def add_items(self, n):
-        self.qty += n                     # changes this object
-
-o = Order(2, 50); o.add_items(1); o.total()   # 150
-```
-
-🟩 **MERN way**
-```js
-class Order {
-  constructor(qty, unitPrice) { this.qty = qty; this.unitPrice = unitPrice; }
-  total() { return this.qty * this.unitPrice; }     // no `self` parameter needed
-}
-// Mongoose: instance methods
-orderSchema.methods.total = function () { return this.qty * this.unitPrice; };
-```
-
-### T50. Class vs instance attributes
-```python
-class Order:
-    __tablename__ = "Orders"      # CLASS attribute: shared by all orders
-    def __init__(self, qty):
-        self.qty = qty            # INSTANCE attribute: one per order
-```
-⚠️ Never use a mutable class attribute (`items = []`) for per-object data: it's shared by every instance.
-🏢 SQLAlchemy models use class attributes: `id = Column(Integer, primary_key=True)` (T107).
-
-🟩 **MERN way:** `static tableName = "Orders";` (class field shared by all) vs `this.qty` (per instance). Mongoose: `orderSchema.statics.findByCity = function (c) {...}` for class-level helpers.
-
-### T51. Inheritance & `super()`
-```python
-class Job:
-    def __init__(self, job_id):
-        self.job_id = job_id
-    def describe(self):
-        return f"Job {self.job_id}"
-
-class Delivery(Job):                      # Delivery IS A Job   JS: class Delivery extends Job
-    def __init__(self, job_id, address):
-        super().__init__(job_id)          # run the parent's __init__
-        self.address = address
-    def describe(self):                   # override
-        return super().describe() + f" to {self.address}"
-```
-`isinstance(d, Job)` → True.
-
-🟩 **MERN way**
-```js
-class Delivery extends Job {                  // class Delivery(Job)
-  constructor(jobId, address) {
-    super(jobId);                             // super().__init__(job_id)
-    this.address = address;
-  }
-  describe() { return `${super.describe()} to ${this.address}`; }
-}
-```
-
-### T52. Multiple inheritance & mixins
-🧠 Python lets a class inherit from **several** parents. A **mixin** is a small class that only adds some reusable fields or methods.
-🏢 `app/dependencies/timestampmixin.py`:
-```python
-class ClientMixin:
-    __abstract__ = True
-    client_id = Column(Integer, index=True)
-
-class TimestampMixin(Base, BaseMixin, ClientMixin):
-    __abstract__ = True                 # no table of its own
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc)...)
-    created_by = Column(String(length=500))
-    updated_at = ...; updated_by = ...
-
-class EscalationReasons(TimestampMixin, Module):   # gets all those columns for free
-```
-🟨 JS classes can only `extend` one parent; mixins in JS are done by hand.
-
-🟩 **MERN way:** JS has single inheritance only. Sharing fields like Python mixins is done with **Mongoose plugins** or schema options:
-```js
-const orderSchema = new Schema({ ... }, { timestamps: true });   // adds createdAt / updatedAt
-// ≈ dms-backend TimestampMixin (created_at, updated_at, created_by, ...)
-schema.plugin(softDeletePlugin);                                   // ≈ a soft-delete mixin
-```
-
-### T53. Dunder (magic) methods
-```python
-class Order:
-    def __init__(self, oid): self.oid = oid
-    def __repr__(self):  return f"Order({self.oid})"   # how it looks when printed/debugged
-    def __eq__(self, other): return self.oid == other.oid   # what == means
-    def __len__(self): ...                              # what len() means
-```
-"Dunder" = **d**ouble **under**score. They're what makes `print(o)`, `==` and `len(o)` work.
-
-🟩 **MERN way:** JS has a few equivalents: `toString()` (≈ `__str__`), `toJSON()` (controls `JSON.stringify`/`res.json`), `[Symbol.iterator]` (≈ `__iter__`). There's **no** operator overloading (`==` can't be customised).
-
-### T54. `@staticmethod`, `@classmethod`, `@property`
-```python
-class Order:
-    VAT = 0.2
-    def __init__(self, net): self.net = net
-
-    @property
-    def gross(self):                 # called like an attribute: o.gross (no ())
-        return self.net * (1 + self.VAT)
-
-    @classmethod
-    def from_dict(cls, d):           # cls = the class → an alternative constructor
-        return cls(d["net"])
-
-    @staticmethod
-    def is_valid_postcode(pc):       # no self/cls: just a function grouped in the class
-        return len(pc) >= 5
-```
-🏢 `EscalationReasons.last_perform_seeder_date()` is a `@staticmethod`; `gsit/models/microservice_keys.py` uses `@classmethod`.
-
-🟩 **MERN way**
-```js
-class Order {
-  static VAT = 0.2;
-  get gross() { return this.net * (1 + Order.VAT); }   // @property → o.gross
-  static fromObject(d) { return new Order(d.net); }     // @classmethod
-  static isValidPostcode(pc) { return pc.length >= 5; } // @staticmethod
-}
-// Mongoose: virtuals ≈ @property
-orderSchema.virtual("gross").get(function () { return this.net * 1.2; });
-```
-
-## 📝 Quiz: Day 8 (Q71–Q80)
-**Q71.** What's Python's version of `this`? And of `constructor`?
-**Q72.** How do you create an object: `new Order(1)` or `Order(1)`?
-**Q73.** What error do you get if you forget `self` in `def total():`?
-**Q74.** Class attribute vs instance attribute: which one is shared by all objects?
-**Q75.** What does `super().__init__(job_id)` do?
-**Q76.** What is a mixin? Name the one used by most dms-backend models.
-**Q77.** How do you call a `@property` called `gross`?
-**Q78.** Which method controls what `print(obj)` shows?
-**Q79.** What's the difference between `@classmethod` and `@staticmethod`?
-**Q80.** Write a `Driver` class: `name`, `van`, `jobs` (empty list per driver); `assign(job_id)` adds a job; `@property is_busy` is True when there are 3+ jobs; `__repr__` gives `Driver(Amit, 2 jobs)`.
-
-<details><summary>▶ Answers</summary>
-
-- **Q71.** `self` · `__init__`
-- **Q72.** `Order(1)`: no `new`
-- **Q73.** `TypeError: total() takes 0 positional arguments but 1 was given`
-- **Q74.** the class attribute
-- **Q75.** runs the parent class's `__init__` so it sets up its own attributes
-- **Q76.** a small class that adds reusable fields/methods · `TimestampMixin`
-- **Q77.** `o.gross` (no brackets)
-- **Q78.** `__repr__` (or `__str__`)
-- **Q79.** classmethod gets the class (`cls`), so it's used for alternative constructors; staticmethod gets nothing
-- **Q80.**
-```python
-class Driver:
-    def __init__(self, name, van):
-        self.name = name
-        self.van = van
-        self.jobs = []
-    def assign(self, job_id):
-        self.jobs.append(job_id)
-    @property
-    def is_busy(self):
-        return len(self.jobs) >= 3
-    def __repr__(self):
-        return f"Driver({self.name}, {len(self.jobs)} jobs)"
-```
-</details>
-
----
----
-
-# 📅 Day 9: Type hints
-🏢 **Why it matters:** FastAPI **reads your type hints** to validate requests and build the docs.
-
-### T55. Basic type hints
-```python
-order_id: int = 101
-customer: str = "Ravi"
-def fee(total: float, express: bool = False) -> int:   # -> = return type
-    ...
-```
-🧠 Hints **don't change how Python runs** (no runtime error if you pass the wrong type). They help your editor, mypy (`make lint`) and **FastAPI/Pydantic**, which **do** enforce them.
-🟨 Very close to TypeScript: `function fee(total: number): number`.
-
-🟩 **MERN way:** this is **TypeScript**:
-```ts
-let orderId: number = 101;
-function fee(total: number, express: boolean = false): number { ... }
-```
-Like Python, TS types disappear at runtime. The difference: FastAPI/Pydantic **do** use Python hints at runtime for validation.
-
-### T56. `Optional`, `Union`, `|`
-```python
-from typing import Optional, Union
-driver: Optional[str] = None     # str OR None       TS: string | null
-qty: Union[int, float]           # int OR float      TS: number
-driver: str | None = None        # modern syntax (Python 3.10+), same meaning
-```
-⚠️ `Optional[str]` means **"can be None"**. It does NOT make a parameter optional; the default value `= None` does that.
-
-🟩 **MERN way:** `let driver: string | null = null;` · `qty: number` (no int/float split) · optional property: `driver?: string`.
-
-### T57. Collection types
-```python
-from typing import List, Dict, Tuple, Set
-ids: List[int] = [1, 2]             # or list[int] (modern)
-order: Dict[str, int] = {"qty": 2}  # or dict[str, int]
-point: Tuple[float, float]          # exactly 2 floats
-tags: Set[str]
-```
-🏢 `customer_ids: Optional[List[int]] = Depends(fetch_accessible_customer_ids)` in `retrieve_order`.
-
-🟩 **MERN way:** `ids: number[]` · `order: Record<string, number>` · `point: [number, number]` (tuple type) · `tags: Set<string>`.
-
-### T58. `Any`, `Callable`, type aliases
-```python
-from typing import Any, Callable
-data: Any                           # anything (TS: any). Use rarely
-handler: Callable[[int], str]       # a function taking an int, returning a str
-OrderDict = Dict[str, Any]          # alias: a short name for a long type
-```
-🏢 `def check_permission(...) -> Callable:` returns a decorator function (Day 10).
-
-🟩 **MERN way:** `any` · `(n: number) => string` (Callable) · `type OrderDict = Record<string, unknown>` (alias).
-
-### T59. How FastAPI uses hints
-```python
-@router.get("/{order_id}")
-def retrieve_order(order_id: int, page: int = 1, search: Optional[str] = None):
-```
-- `/orders/abc` → FastAPI sees `int`, fails validation → **422** response automatically.
-- `?page=2` → the text `"2"` is converted to the int `2` for you.
-- Hints also generate the **Swagger docs** at `/docs`.
-
-🟩 **MERN way:** TS types alone **don't validate requests**. In Express you add a validator:
-```js
-import { z } from "zod";
-const Params = z.object({ orderId: z.coerce.number().int() });
-const { orderId } = Params.parse(req.params);   // throws → you send 400/422 yourself
-```
-FastAPI does that automatically from `order_id: int`.
-
-## 📝 Quiz: Day 9 (Q81–Q88)
-**Q81.** Does `x: int = "hello"` crash when run with plain Python?
-**Q82.** What does `-> int` mean in `def fee(...) -> int:`?
-**Q83.** Write the hint for "a string or None" in two ways.
-**Q84.** True or False: `Optional[str]` alone makes the parameter optional.
-**Q85.** Hint for a list of order IDs? For a dict of name → qty?
-**Q86.** What does FastAPI return if `order_id: int` receives `"abc"`?
-**Q87.** What is `Callable[[int], str]`?
-**Q88.** Add type hints: `def calculate_total(qty, unit_price, coupon=None, express=False):`
-
-<details><summary>▶ Answers</summary>
-
-- **Q81.** No: hints aren't enforced by Python itself
-- **Q82.** the function returns an int
-- **Q83.** `Optional[str]` · `str | None`
-- **Q84.** False: the default `= None` makes it optional
-- **Q85.** `List[int]` (or `list[int]`) · `Dict[str, int]`
-- **Q86.** 422 Unprocessable Entity (validation error)
-- **Q87.** a function that takes one int and returns a str
-- **Q88.** `def calculate_total(qty: int, unit_price: float, coupon: Optional[str] = None, express: bool = False) -> float:`
-</details>
-
----
----
-
-# 📅 Day 10: Decorators
-🏢 **Why it matters:** `@router.get(...)`, `@check_permission(...)`, `@staticmethod` and `@celery.task` are all decorators.
-
-### T60. Functions are values
-```python
-def shout(text): return text.upper()
-yell = shout              # no () → the function itself, not a call
-yell("hi")                # "HI"
-def apply(fn, value): return fn(value)
-apply(shout, "go")        # pass a function as an argument
-```
-🟨 Same as JS: functions are first-class.
-
-🟩 **MERN way:** identical idea: `const yell = shout; arr.map(shout);`. Express handlers are functions passed as values: `router.get("/x", handler)`.
-
-### T61. Closures (a function inside a function)
-```python
-def make_fee(amount):
-    def fee(order):              # inner function remembers `amount`
-        return amount
-    return fee                   # return the function, not a call
-
-express_fee = make_fee(150)
-express_fee({"id": 1})           # 150
-```
-
-🟩 **MERN way**
-```js
-const makeFee = (amount) => (order) => amount;   // closure
-const expressFee = makeFee(150);
-// React hooks are full of closures: useCallback(() => setQty(qty + 1), [qty])
-```
-
-### T62. Writing a decorator
-🧠 A decorator is a function that **takes a function and returns a new function** that wraps it with extra behaviour.
-🏠 Gift-wrapping a parcel: the parcel (your function) is unchanged, but there's an extra layer around it (logging, timing, permission check).
-```python
-import time
-def timer(fn):
-    def wrapper(*args, **kwargs):        # accept ANY arguments
-        start = time.time()
-        result = fn(*args, **kwargs)     # call the original
-        print(f"{fn.__name__} took {time.time() - start:.3f}s")
-        return result                    # don't forget to return!
-    return wrapper
-
-@timer                    # same as: load_orders = timer(load_orders)
-def load_orders():
-    ...
-```
-🟨 Like a React **Higher-Order Component**: `withAuth(Component)`.
-
-🟩 **MERN way:** JS has no `@decorator` for plain functions (TS has experimental class decorators). You **wrap** by hand: a Higher-Order Function, or Express **middleware**:
-```js
-const timer = (fn) => async (...args) => {
-  const start = Date.now();
-  const result = await fn(...args);
-  console.log(`${fn.name} took ${Date.now() - start}ms`);
-  return result;
-};
-const loadOrdersTimed = timer(loadOrders);        // ≈ @timer
-// React: withAuth(Component) is the same pattern (HOC)
-```
-
-### T63. `functools.wraps`
-```python
-import functools
-def timer(fn):
-    @functools.wraps(fn)          # keeps fn's name, docstring and signature
-    def wrapper(*args, **kwargs):
-        ...
-```
-⚠️ Without `@wraps`, FastAPI sees `wrapper` instead of your function's parameters, which breaks routes. dms-backend always uses it.
-
-🟩 **MERN way:** no direct equivalent; wrapped functions lose their `.name` unless you copy it (`Object.defineProperty(wrapper, "name", { value: fn.name })`). Express doesn't inspect handler signatures, so it doesn't matter there. FastAPI does, which is why `@wraps` matters.
-
-### T64. Decorators with arguments (`check_permission`)
-🧠 Three layers: **arguments → decorator → wrapper**.
-🏢 Simplified from `app/services/sso_login/decorator.py`:
-```python
-def check_permission(primary_permission, fallback_permissions=None):   # 1. takes the arguments
-    def decorator(func):                                               # 2. takes the function
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):                                  # 3. runs on each call
-            request = args[0] if args else kwargs.get("request")
-            all_permissions = [primary_permission] + (fallback_permissions or [])
-            # ... if the user has none of them → 403 response
-            return func(*args, **kwargs)
-        return wrapper
-    return decorator
-
-@router.get("/{order_id}")
-@check_permission("dms.order.view.read", ["dms.portal.order.view.read"])
-def retrieve_order(request: Request, order_id: int, ...):
-```
-⚠️ **Order matters:** decorators apply from the bottom up. `@router.get` must be on top, so the route registers the **permission-checked** function.
-⚠️ The route **must accept `request: Request`**, otherwise `check_permission` returns 400 "Request object is missing".
-
-🟩 **MERN way:** permission checks are **middleware factories** (a function returning middleware), the same 3-layer idea:
-```js
-const checkPermission = (perm, fallbacks = []) => (req, res, next) => {
-  const all = [perm, ...fallbacks];
-  if (!all.some(p => req.user.permissions.includes(p)))
-    return res.status(403).json({ error: "Forbidden" });
-  next();
-};
-router.get("/orders/:id", checkPermission("dms.order.view.read"), getOrder);
-// ≈ @check_permission("dms.order.view.read") in dms-backend
-```
-
-## 📝 Quiz: Day 10 (Q89–Q96)
-**Q89.** `yell = shout` vs `yell = shout()`: what's the difference?
-**Q90.** In one sentence: what is a decorator?
-**Q91.** `@timer` above `def f()` is the same as which line of code?
-**Q92.** Why does `wrapper` use `*args, **kwargs`?
-**Q93.** What goes wrong if `wrapper` forgets `return fn(*args, **kwargs)` and only calls it?
-**Q94.** Why use `@functools.wraps(fn)`?
-**Q95.** How many nested functions does a decorator **with arguments** need?
-**Q96.** Write a `@log_call` decorator that prints `Calling <name> with <args>` before running the function, and returns its result.
-
-<details><summary>▶ Answers</summary>
-
-- **Q89.** the first assigns the function itself; the second calls it and stores the result
-- **Q90.** a function that takes a function and returns a wrapped version with extra behaviour
-- **Q91.** `f = timer(f)`
-- **Q92.** to accept and pass on any arguments, whatever the original function needs
-- **Q93.** the decorated function always returns `None`
-- **Q94.** keeps the original name/docstring/signature (FastAPI needs the signature)
-- **Q95.** three: args → decorator → wrapper
-- **Q96.**
-```python
-import functools
-def log_call(fn):
-    @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
-        print(f"Calling {fn.__name__} with {args} {kwargs}")
-        return fn(*args, **kwargs)
-    return wrapper
-```
-</details>
-
----
----
-
-# 📅 Day 11: Iterators, generators, `with`
-
-### T65. Iterables & iterators
-🧠 An **iterable** is anything a `for` loop can walk over (list, dict, str, file, range). `iter()` gives an **iterator**, and `next()` takes the next item until `StopIteration`.
-```python
-it = iter([1, 2])
-next(it)   # 1
-next(it)   # 2
-next(it)   # ❌ StopIteration
-```
-🟨 JS: `arr[Symbol.iterator]()` and `.next()`.
-
-🟩 **MERN way:** `const it = arr[Symbol.iterator](); it.next() // {value: 1, done: false}`. JS signals the end with `done: true`; Python raises `StopIteration`.
-
-### T66. Generators (`yield`)
-🧠 A function with `yield` produces values **one at a time, lazily**. It pauses at each `yield` and continues on the next `next()`.
-🏠 A conveyor belt: one parcel at a time, not the whole warehouse at once.
-```python
-def order_ids(start, end):
-    for i in range(start, end):
-        yield i                      # hand out one value, pause here
-
-for oid in order_ids(100, 103):      # 100, 101, 102
-    print(oid)
-
-big = (o["qty"] for o in orders)     # generator expression: ( ) instead of [ ]
-total = sum(big)                     # memory-friendly for millions of rows
-```
-🟨 JS: `function*` and `yield`.
-
-🟩 **MERN way**
-```js
-function* orderIds(start, end) {
-  for (let i = start; i < end; i++) yield i;
-}
-for (const id of orderIds(100, 103)) {}
-// Mongoose cursor: stream huge collections one doc at a time
-for await (const doc of Order.find().cursor()) {}
-```
-
-### T67. `get_db()`: the real generator in dms-backend
-🏢 `app/dependencies/config/database.py` (simplified idea):
-```python
-def get_db():
-    db = SessionLocal()          # 1. open a DB session
-    try:
-        yield db                 # 2. hand it to the route; PAUSE while the route runs
-    finally:
-        db.close()               # 3. after the response, ALWAYS close it
-
-def retrieve_order(order_id: int, db: Session = Depends(get_db)):
-    ...                          # FastAPI runs get_db up to the yield, gives you db, then finishes it after
-```
-The real version also reuses an "ambient" session that middleware may already have set up, but the idea is the same: **setup → yield → cleanup**.
-
-🟩 **MERN way:** Mongoose keeps **one shared connection pool** (`mongoose.connect(...)` at startup), so routes don't open/close sessions. For transactions:
-```js
-const session = await mongoose.startSession();
-try { session.startTransaction(); /* ... */ await session.commitTransaction(); }
-finally { session.endSession(); }        // ≈ get_db: setup → use → always clean up
-```
-
-### T68. Context managers: `with`
-🧠 `with` guarantees **setup before** and **cleanup after**, even if an error happens.
-```python
-with open("a.txt") as f:      # opens → you use f → closes automatically
-    data = f.read()
-```
-Common uses: files, DB sessions/transactions, locks, temporary settings.
-🟨 Like JS `try { ... } finally { cleanup() }`, packaged into one keyword.
-
-🟩 **MERN way:** JS has no `with`; you use `try/finally` by hand (newer JS adds `using` declarations for auto-cleanup).
-```js
-const fh = await fs.open("a.txt");
-try { await fh.readFile("utf8"); } finally { await fh.close(); }
-```
-
-### T69. Writing one with `@contextmanager`
-```python
-from contextlib import contextmanager
-@contextmanager
-def timer(label):
-    start = time.time()
-    yield                                  # the with-block runs here
-    print(f"{label}: {time.time() - start:.2f}s")
-
-with timer("load orders"):
-    load_orders()
-```
-🏢 `app/main.py` uses `@asynccontextmanager async def lifespan(app)`: start Redis/DB/cache → `yield` (the app runs) → shut down.
-
-🟩 **MERN way:** the "setup → app runs → shutdown" lifespan in Node:
-```js
-await mongoose.connect(MONGO_URL);                   // startup
-const server = app.listen(8000);
-process.on("SIGTERM", async () => { server.close(); await mongoose.disconnect(); });   // shutdown
-```
-
-## 📝 Quiz: Day 11 (Q97–Q103)
-**Q97.** What happens when `next()` runs out of items?
-**Q98.** What's the difference between `return` and `yield`?
-**Q99.** `[x for x in rows]` vs `(x for x in rows)`: what's the difference?
-**Q100.** In `get_db()`, what runs before `yield` and what runs after?
-**Q101.** Why does `get_db` use `try/finally` around the `yield`?
-**Q102.** What does `with` guarantee?
-**Q103.** Write a generator `batches(items, size)` that yields lists of `size` items (e.g. 2 → `[1,2]`, `[3,4]`, `[5]`).
-
-<details><summary>▶ Answers</summary>
-
-- **Q97.** `StopIteration` is raised (a `for` loop handles it for you)
-- **Q98.** `return` ends the function once; `yield` gives a value and pauses, so it can continue
-- **Q99.** the list builds everything in memory now; the generator produces items lazily, one by one
-- **Q100.** before: open a session; after (when the request finishes): close it
-- **Q101.** so the session is closed even if the route raised an error
-- **Q102.** cleanup always runs (file closed, session closed) even on errors
-- **Q103.**
-```python
-def batches(items, size):
-    for i in range(0, len(items), size):
-        yield items[i:i + size]
-```
-</details>
-
----
----
-
-# 📅 Day 12: async/await + datetime, Decimal, enum, logging
-
-### T70. `async` / `await`
-🧠 Lets the program **work on something else while waiting** (for a DB, an HTTP call or Redis) instead of blocking.
-🏠 A dispatcher calls a driver and, while it rings, handles another job instead of staring at the phone.
-```python
-import asyncio
-async def fetch_driver(did):          # async def → a "coroutine"
-    await asyncio.sleep(1)            # await = wait without blocking others
-    return {"id": did}
-
-asyncio.run(fetch_driver(1))          # run from normal code
-```
-🟨 Almost identical to JS `async/await`, but calling `fetch_driver(1)` **without** `await` doesn't run it (in JS it starts a Promise).
-
-🟩 **MERN way:** Node is **async by default**: every DB/HTTP call returns a Promise.
-```js
-async function fetchDriver(id) {
-  await new Promise(r => setTimeout(r, 1000));
-  return { id };
-}
-fetchDriver(1);   // starts immediately (returns a Promise)  ← Python: does NOT start without await
-```
-
-### T71. Running things in parallel: `asyncio.gather`
-```python
-results = await asyncio.gather(fetch_driver(1), fetch_driver(2))   # JS: Promise.all
-```
-🏢 `app/resources.py`: `await asyncio.gather(connect_redis(), start_database(), dms_cache())`
-
-🟩 **MERN way:** `const results = await Promise.all([fetchDriver(1), fetchDriver(2)]);` (≈ `asyncio.gather`). Also `Promise.allSettled` for "don't fail if one fails" (≈ `gather(..., return_exceptions=True)`).
-
-### T72. `def` vs `async def` in FastAPI ⚠️ important
-| You write | FastAPI runs it | Rule |
-|---|---|---|
-| `def route()` | in a **thread pool** | blocking calls (normal SQLAlchemy, `requests`) are OK |
-| `async def route()` | on the **event loop** | must **only** `await` non-blocking things |
-⚠️ A blocking call (`time.sleep`, sync DB query, `requests.get`) inside `async def` **freezes the whole server** for everyone.
-🏢 Most dms-backend routes are plain `def` with a sync `Session`. That's why `check_permission` and `check_permission_async` exist side by side.
-
-🟩 **MERN way:** Node has **one event loop and no thread pool for your code**, so everything in Express must be non-blocking (`await` the DB). A CPU-heavy loop freezes the whole server, the same danger as blocking inside `async def`. FastAPI's sync `def` routes avoid that by using threads.
-
-### T73. `datetime` & time zones
-```python
-from datetime import datetime, date, timedelta, timezone
-now = datetime.now(timezone.utc)                 # ✅ timezone-aware UTC
-tomorrow = now + timedelta(days=1)
-now.strftime("%Y-%m-%d %H:%M")                    # datetime → text
-datetime.strptime("2026-11-24", "%Y-%m-%d")       # text → datetime
-now.isoformat()                                   # "2026-11-24T09:41:00+00:00"
-```
-⚠️ Store **UTC** in the database, and convert to UK time only for display.
-🏢 `TimestampMixin`: `datetime.now(timezone.utc).replace(microsecond=0)`
-
-🟩 **MERN way**
-```js
-const now = new Date();                    // JS Dates are UTC internally
-now.toISOString();                         // "2026-11-24T09:41:00.000Z"  (≈ isoformat)
-// libraries: date-fns / dayjs for formatting & adding days (≈ timedelta)
-// Mongoose: { timestamps: true } stores UTC createdAt/updatedAt
-```
-
-### T74. `Decimal` for money
-```python
-0.1 + 0.2                          # 0.30000000000000004 ❌ float rounding
-from decimal import Decimal
-Decimal("0.1") + Decimal("0.2")    # Decimal('0.3') ✅
-```
-⚠️ Create Decimals **from strings**, not floats (`Decimal(0.1)` copies the float error).
-
-🟩 **MERN way:** `0.1 + 0.2` has the same float problem in JS. Options: store **pence as integers** (`1250` = £12.50), use `decimal.js`/`big.js`, or Mongo's `Decimal128` type.
-
-### T75. `enum`
-```python
-from enum import Enum
-class PDAStatusEnum(str, Enum):      # 🏢 app/services/assets/schemas/asset_schema.py
-    ACTIVE = "Active"
-    FAULT = "Fault"
-
-PDAStatusEnum.ACTIVE.value            # "Active"
-PDAStatusEnum("Fault")                # PDAStatusEnum.FAULT
-```
-🧠 A fixed set of allowed values, so there are no typo'd status strings. Inheriting from `str` makes it JSON-friendly, and FastAPI validates against it (anything else → 422).
-🟨 TS: `enum` / `"Active" | "Fault"`.
-
-🟩 **MERN way**
-```ts
-// TypeScript
-enum PDAStatus { ACTIVE = "Active", FAULT = "Fault" }
-// Mongoose schema-level enum validation
-status: { type: String, enum: ["Active", "Standby", "Fault"] }
-```
-
-### T76. Logging
-```python
-import logging
-logger = logging.getLogger(__name__)
-logger.info("Order %s created", order_id)
-logger.warning("Driver missing for %s", order_id)
-logger.exception("Failed")          # inside except: logs the full traceback
-```
-Levels: `DEBUG < INFO < WARNING < ERROR < CRITICAL`.
-⚠️ Use the logger, not `print()`, in backend code.
-🏢 `app/dependencies/logger.py` sets up the root logger; dms-backend also has `loguru` and a Slack logger (`config/slack_logger.py`).
-
-🟩 **MERN way:** `console.log` in dev; in production **winston** / **pino** (levels `debug/info/warn/error`, JSON logs) and **morgan** for HTTP request logs. Python: `logging` / loguru.
-
-## 📝 Quiz: Day 12 (Q104–Q113)
-**Q104.** What's the Python equivalent of `Promise.all`?
-**Q105.** What happens if you call an `async def` function without `await`?
-**Q106.** Why is `time.sleep(5)` inside an `async def` route dangerous?
-**Q107.** dms-backend routes are mostly `def` or `async def`? Why is that OK?
-**Q108.** How do you get the current UTC time?
-**Q109.** Why use `Decimal` for money? How should you create one?
-**Q110.** What does `PDAStatusEnum.ACTIVE.value` return?
-**Q111.** Which logger call records the full traceback inside `except`?
-**Q112.** `datetime → "2026-11-24"`: which method? And the reverse?
-**Q113.** Write an `async def` that "fetches" 3 drivers in parallel using `asyncio.sleep(1)` each, and finishes in about 1 second, not 3.
-
-<details><summary>▶ Answers</summary>
-
-- **Q104.** `asyncio.gather(...)`
-- **Q105.** nothing runs; you get a coroutine object (plus a "never awaited" warning)
-- **Q106.** it blocks the event loop, so every request on the server freezes
-- **Q107.** `def`, and FastAPI runs them in a thread pool, so sync SQLAlchemy calls are fine
-- **Q108.** `datetime.now(timezone.utc)`
-- **Q109.** floats have rounding errors · `Decimal("12.50")` from a string
-- **Q110.** `"Active"`
-- **Q111.** `logger.exception(...)`
-- **Q112.** `.strftime("%Y-%m-%d")` · `datetime.strptime(text, "%Y-%m-%d")`
-- **Q113.**
-```python
-import asyncio
-async def fetch(i):
-    await asyncio.sleep(1)
-    return i
-async def main():
-    print(await asyncio.gather(fetch(1), fetch(2), fetch(3)))
-asyncio.run(main())
-```
-</details>
-
----
----
-
-# 📅 Day 13: HTTP & REST + run dms-backend locally
-
-### T77. HTTP methods & status codes
-| Method | Meaning | DMS example |
-|---|---|---|
-| `GET` | read | `GET /orders/101` |
-| `POST` | create / an action | `POST /orders/create` |
-| `PUT` / `PATCH` | update (all / part) | `PUT /product/update` |
-| `DELETE` | remove | `DELETE /product/delete` |
-
-| Code | Meaning | When |
-|---|---|---|
-| 200 | OK | successful read/update |
-| 201 | Created | after a POST creates something |
-| 400 | Bad Request | invalid business input |
-| 401 | Unauthorized | not logged in / bad token |
-| 403 | Forbidden | logged in but **no permission** |
-| 404 | Not Found | order doesn't exist |
-| 422 | Unprocessable Entity | FastAPI/Pydantic validation failed |
-| 500 | Server Error | an uncaught exception (a bug) |
-🟨 You already use these from React with axios. Now you're on the **other side**.
-
-🟩 **MERN way:** the same HTTP rules. Express sets the status by hand: `res.status(201).json(created)`, `res.status(404).json({...})`. FastAPI: `status_code=201` on the route, or `raise HTTPException(404)`. Express has no automatic 422; your validator sends 400/422.
-
-### T78. Parts of a request
-```
-POST /orders/101/notes?notify=true        ← path + path param (101) + query param (notify)
-Authorization: Bearer eyJhbGci...         ← headers (auth token, content type)
-Content-Type: application/json
-
-{"note": "Leave at door"}                 ← body (JSON)
-```
-🏠 A parcel: the **address** is the path, **delivery instructions** are the query params, the **label on the box** is the headers, and the **contents** are the body.
-
-🟩 **MERN way**
-```js
-// POST /orders/101/notes?notify=true
-req.params.id            // "101"   path param  (a STRING; FastAPI converts to int)
-req.query.notify         // "true"  query param (a string)
-req.headers.authorization
-req.body                 // { note: "..." }  needs app.use(express.json())
-// React side: axios.post(`/orders/101/notes?notify=true`, { note }, { headers: { Authorization } })
-```
-
-### T79. REST design
-- URLs are **nouns**, methods are **verbs**: `GET /orders`, not `GET /getOrders`.
-- Plural collections: `/orders`, `/orders/{id}`.
-- Filters, pagination and search go in **query params**: `/orders?page=2&status=D`.
-- 🏢 dms-backend is pragmatic: it also has action-style URLs (`/product/create`, `/getStaticData/all/`) and versions (`v0`, `v1`). Follow the style of the module you're working in.
-
-🟩 **MERN way:** the same REST conventions: `router.get("/orders")`, `router.get("/orders/:id")`, `router.post("/orders")`, `router.put("/orders/:id")`, `router.delete("/orders/:id")`.
-
-### T80. Run dms-backend locally
-```bash
-cd ~/Documents/BJS/PROJECTS/backend/dms-backend
-poetry env use python3.12          # 1. create/select the venv
-poetry install                     # 2. install the dependencies
-# 3. config: env vars for MySQL + Redis (ask the team for the right values)
-cp docker/local/example.env docker/local/.env
-export $(grep -v '^#' docker/local/.env | xargs -d '\n')
-# 4. run
-poetry run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-- `app.main:app` = **module** `app/main.py` : **variable** `app`.
-- `--reload` = restart on file changes (like `nodemon`).
-- Open **http://localhost:8000/docs** for the Swagger UI, where you can try every endpoint.
-- Migrations: `alembic upgrade head` (Day 21).
-⚠️ Startup errors are usually: MySQL/Redis not running, or a missing env var. Read the traceback bottom-up (T15).
-
-🟩 **MERN way**
-```bash
-npm install
-cp .env.example .env          # MONGO_URL, JWT_SECRET...
-npm run dev                   # nodemon server.js → http://localhost:5000
-# API docs: add swagger-ui-express by hand (FastAPI gives /docs for free)
-```
-
-## 📝 Quiz: Day 13 (Q114–Q121)
-**Q114.** Which status code for "logged in but not allowed"? And for "not logged in"?
-**Q115.** Which status code does FastAPI return when the body fails validation?
-**Q116.** In `/orders/101?include=products`, which part is the path param and which is the query param?
-**Q117.** Where does the auth token usually go?
-**Q118.** Is `GET /getAllOrders` good REST? What's better?
-**Q119.** What does `app.main:app` mean in the uvicorn command?
-**Q120.** What does `--reload` do?
-**Q121.** Which URL opens the interactive API docs?
-
-<details><summary>▶ Answers</summary>
-
-- **Q114.** 403 · 401
-- **Q115.** 422
-- **Q116.** `101` = path param · `include=products` = query param
-- **Q117.** the `Authorization: Bearer <token>` header
-- **Q118.** no: `GET /orders`
-- **Q119.** the module `app/main.py`, and the variable `app` inside it
-- **Q120.** restarts the server when code changes
-- **Q121.** `http://localhost:8000/docs`
-</details>
-
----
----
-
-# 📅 Day 14: FastAPI routes, params & routers
-
-### T81. The app & the first route
-```python
-from fastapi import FastAPI
-app = FastAPI()
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}        # dict → JSON automatically
-```
-🟨 Express: `app.get("/health", (req, res) => res.json({status: "ok"}))`. In FastAPI you just **return** the data.
-🏢 `app/main.py`: `app = ModFastAPI(title="DMS-backend", ..., lifespan=lifespan)` (a customised FastAPI subclass).
-
-🟩 **MERN way**
-```js
-import express from "express";
-const app = express();
-app.use(express.json());
-app.get("/health", (req, res) => res.json({ status: "ok" }));   // FastAPI: just `return {...}`
-app.listen(8000);
-```
-
-### T82. Path parameters
-```python
-@router.get("/{order_id}")
-def retrieve_order(order_id: int):     # the name must match {order_id}; int → auto-converted + validated
-    ...
-```
-`/orders/abc` → **422** automatically.
-⚠️ Route order matters: define `/orders/static` **before** `/orders/{order_id}`, otherwise "static" is treated as an id.
-
-🟩 **MERN way**
-```js
-router.get("/orders/:orderId", (req, res) => {
-  const orderId = Number(req.params.orderId);            // convert by hand
-  if (Number.isNaN(orderId)) return res.status(422).json({ error: "orderId must be a number" });
-});
-```
-Route order matters in Express too: `/orders/static` before `/orders/:orderId`.
-
-### T83. Query parameters
-🧠 Any function parameter that **isn't** in the path is a **query param**.
-```python
-from fastapi import Query
-@router.get("/")
-def get_all_orders(page: int = 1, status: Optional[str] = None,
-                   limit: int = Query(20, le=100)):     # with validation: max 100
-    ...
-# GET /orders/?page=2&status=D
-```
-- A default value → optional; no default → **required**.
-🏢 dms-backend wraps pagination and filters into reusable dependencies: `pagination = Depends(XPagination())`, `x_filters = Depends(XFilter())`.
-
-🟩 **MERN way**
-```js
-// GET /orders?page=2&status=D
-const page = Number(req.query.page ?? 1);
-const limit = Math.min(Number(req.query.limit ?? 20), 100);
-const orders = await Order.find(req.query.status ? { status: req.query.status } : {})
-  .skip((page - 1) * limit).limit(limit);
-```
-
-### T84. Swagger docs `/docs`
-FastAPI builds the docs from your **paths + type hints + schemas + docstrings**.
-`tags=["Orders"]` groups the endpoints. Use "Try it out" to call your API without Postman.
-
-🟩 **MERN way:** you write the OpenAPI spec yourself (swagger-jsdoc comments + swagger-ui-express). FastAPI generates it from your code.
-
-### T85. `APIRouter` and `include_router`
-🧠 Split routes into files/modules, then plug them into the app.
-🏢 How dms-backend wires the orders routes:
-```python
-# app/services/order/routers/v0/__init__.py
-router = APIRouter(prefix='/orders', tags=["Orders"])
-
-# app/services/order/routers/v0/get.py
-from app.services.order.routers.v0 import router
-@router.get("/{order_id}")            # full URL: /orders/{order_id}
-def retrieve_order(...): ...
-
-# app/services/order/router.py → imports all the route modules (that registers them)
-# app/main.py
-routers = [ ... ]
-for router in routers:
-    app.include_router(router, dependencies=[Depends(Revocations)])   # every route also checks revoked tokens
-```
-🟨 Express: `const router = express.Router(); app.use("/orders", router)`.
-⚠️ A new route file must be **imported** somewhere (e.g. in `router.py`), otherwise its routes never register.
-
-🟩 **MERN way**
-```js
-// routes/orders.js
-const router = express.Router();
-router.get("/:id", getOrder);
-export default router;
-// server.js
-app.use("/orders", authMiddleware, ordersRouter);   // ≈ include_router(router, dependencies=[...])
-```
-
-## 📝 Quiz: Day 14 (Q122–Q129)
-**Q122.** How does a FastAPI route send JSON back?
-**Q123.** What does FastAPI do with `/orders/abc` if the route has `order_id: int`?
-**Q124.** In `def f(order_id: int, page: int = 1)` with path `/{order_id}`, what kind of parameter is `page`?
-**Q125.** How do you make a query param required?
-**Q126.** Why must `/orders/static` be defined before `/orders/{order_id}`?
-**Q127.** With `APIRouter(prefix="/orders")` and `@router.get("/{order_id}")`, what's the full URL?
-**Q128.** You created a new route file but the endpoint is missing from `/docs`. What did you probably forget?
-**Q129.** Write a router with `GET /drivers/{driver_id}` (int) that returns `{"id": driver_id, "active": active}`, where `active` is an optional bool query param defaulting to True.
-
-<details><summary>▶ Answers</summary>
-
-- **Q122.** just `return` a dict/list/model; FastAPI converts it to JSON
-- **Q123.** returns 422 (validation error)
-- **Q124.** an optional query param
-- **Q125.** don't give it a default value
-- **Q126.** routes match top-down; otherwise "static" is captured as `{order_id}` (and fails as an int)
-- **Q127.** `/orders/{order_id}`
-- **Q128.** importing the module (e.g. in the service's `router.py`), or adding the router to `main.py`'s list
-- **Q129.**
-```python
-from fastapi import APIRouter
-router = APIRouter(prefix="/drivers", tags=["Drivers"])
-
-@router.get("/{driver_id}")
-def get_driver(driver_id: int, active: bool = True):
-    return {"id": driver_id, "active": active}
-```
-</details>
-
----
----
-
-# 📅 Day 15: Request body, `Depends`, request/response
-
-### T86. Request body
-🧠 A parameter typed as a **Pydantic model** is read from the **JSON body**.
-```python
-from pydantic import BaseModel
-class NoteCreate(BaseModel):
-    note: str
-    notify: bool = False
-
-@router.post("/{order_id}/notes", status_code=201)
-def create_note(order_id: int, payload: NoteCreate):   # path param + body
-    return {"order_id": order_id, "note": payload.note}
-```
-FastAPI decides where each value comes from: **path** (`{}` in the URL) · **body** (a Pydantic model) · **query** (everything else).
-
-🟩 **MERN way**
-```js
-app.use(express.json());
-router.post("/:orderId/notes", async (req, res) => {
-  const { note, notify = false } = req.body;      // no automatic validation!
-  if (typeof note !== "string") return res.status(422).json({ error: "note required" });
-  res.status(201).json({ orderId: req.params.orderId, note });
-});
-```
-
-### T87. Dependency injection: `Depends`
-🧠 "Before running this route, run **that** function and give me its result."
-🏠 Before a driver leaves, the depot hands them a van and a scanner. The driver doesn't fetch them.
-```python
-def get_db(): ...                       # T67
-def fetch_dms_user(request: Request): ...
-
-@router.get("/{order_id}")
-def retrieve_order(
-    request: Request,
-    order_id: int,
-    db: Session = Depends(get_db),                            # a DB session
-    dms_user: DMSUserSchema = Depends(fetch_dms_user),        # the logged-in user
-    customer_ids: Optional[List[int]] = Depends(fetch_accessible_customer_ids),
-): ...
-```
-🟨 Like React's `useContext` / Express middleware that attaches `req.user`, but per-parameter and typed.
-- Dependencies can depend on other dependencies.
-- In tests you can **swap** them (`app.dependency_overrides[get_db] = fake_db`), see Day 24.
-
-🟩 **MERN way:** Express uses **middleware that attaches things to `req`**:
-```js
-const loadUser = async (req, res, next) => { req.user = await User.findById(tokenUserId); next(); };
-router.get("/orders/:id", loadUser, async (req, res) => { req.user ... });
-// ≈ dms_user: DMSUserSchema = Depends(fetch_dms_user)
-// DB: Mongoose is global, so no db param;  FastAPI passes db = Depends(get_db) explicitly
-```
-
-### T88. `Request` and `Response` objects
-```python
-from fastapi import Request, Response
-def route(request: Request, response: Response = None):
-    request.headers.get("Authorization")
-    request.state.permissions            # data that middleware/decorators attached
-    response.status_code = 404           # change the status without raising
-```
-🏢 `retrieve_order` sets `response.status_code = status.HTTP_404_NOT_FOUND` and returns `CustomResponseSchema(...)`.
-
-🟩 **MERN way:** `req.headers.authorization`, `res.locals` / `req.user` (≈ `request.state`), `res.status(404).json(...)` (≈ `response.status_code = 404`).
-
-### T89. `response_model` & status codes
-```python
-@router.get("/{order_id}", response_model=CustomOrderDetailResponseSchema)
-```
-- `response_model` **filters and validates the output**: only the schema's fields are returned (no leaking of internal columns).
-- `status.HTTP_404_NOT_FOUND` constants are clearer than bare numbers.
-🏢 Most DMS routes return `CustomResponseSchema(message=..., code=..., data=..., error=...)`, a **standard envelope** that the React frontend relies on.
-
-🟩 **MERN way:** no `response_model`; you shape the output yourself:
-```js
-res.json({ id: o._id, customer: o.customer });          // pick fields by hand
-orderSchema.set("toJSON", { transform: (doc, ret) => { delete ret.__v; return ret; } });
-// team envelope: res.json({ message, code, data, error })  ≈ CustomResponseSchema
-```
-
-### T90. Middleware
-🧠 Code that runs **around every request** (before and after the route).
-🏢 `app/main.py` adds `AuthMiddleware`, `DBSession`, `RateLimitMiddleware` and CORS.
-🟨 Express: `app.use((req, res, next) => ...)`.
-⚠️ Middleware order matters: the last added runs first (outermost).
-
-🟩 **MERN way**
-```js
-app.use(cors());
-app.use(express.json());
-app.use(morgan("dev"));          // request logging
-app.use(authMiddleware);
-app.use(rateLimit({ windowMs: 60_000, max: 100 }));     // ≈ RateLimitMiddleware
-```
-
-## 📝 Quiz: Day 15 (Q130–Q137)
-**Q130.** How does FastAPI know a parameter should come from the JSON body?
-**Q131.** In one sentence, what does `Depends(get_db)` do?
-**Q132.** Why is dependency injection useful for testing?
-**Q133.** How do you return a 404 without raising an exception?
-**Q134.** What does `response_model` do to the output?
-**Q135.** What's `CustomResponseSchema` used for in dms-backend?
-**Q136.** Name two middlewares in dms-backend's `main.py`.
-**Q137.** Write a `POST /drivers/` route that takes a body `{name: str, van: str | None}` and returns it with status 201.
-
-<details><summary>▶ Answers</summary>
-
-- **Q130.** its type is a Pydantic `BaseModel`
-- **Q131.** runs `get_db` first and passes its result (a DB session) into the route
-- **Q132.** you can override a dependency with a fake (e.g. a test DB)
-- **Q133.** take `response: Response` and set `response.status_code = 404`
-- **Q134.** filters and validates the output to the schema's fields
-- **Q135.** a standard response envelope (message, code, data, error) for the frontend
-- **Q136.** `AuthMiddleware`, `DBSession`, `RateLimitMiddleware`, CORS
-- **Q137.**
-```python
-class DriverCreate(BaseModel):
-    name: str
-    van: str | None = None
-
-@router.post("/", status_code=201)
-def create_driver(payload: DriverCreate):
-    return payload
-```
-</details>
-
----
----
-
-# 📅 Day 16: Pydantic schemas
-🏢 dms-backend uses **Pydantic v2** (2.12). Schemas live in `app/services/<module>/schemas/`.
-
-### T91. `BaseModel`
-```python
-from pydantic import BaseModel
-class EscalationReasonsSchema(BaseModel):      # 🏢 order/schemas/escalation_reasons_schema.py
-    id: int
-    order_reason_id: int
-    escalation_type_id: int
-
-s = EscalationReasonsSchema(id=1, order_reason_id=2, escalation_type_id=3)
-s.id                          # 1
-s.model_dump()                # → dict       (v1: .dict())
-s.model_dump_json()           # → JSON str
-```
-🟨 Like a **TypeScript interface + runtime validation** (zod / yup) in one.
-
-🟩 **MERN way:** a Pydantic model ≈ a **zod schema** (validation) and a **TypeScript type** in one:
-```ts
-const EscalationReason = z.object({ id: z.number().int(), orderReasonId: z.number().int() });
-type EscalationReason = z.infer<typeof EscalationReason>;
-EscalationReason.parse(data);       // ≈ EscalationReasonsSchema(**data)
-```
-⚠️ Don't confuse it with a **Mongoose schema**, which describes the *database document* (≈ SQLAlchemy model).
-
-### T92. Validation & conversion
-```python
-EscalationReasonsSchema(id="5", order_reason_id=2, escalation_type_id=3)   # "5" → 5 ✅ (converted)
-EscalationReasonsSchema(id="abc", ...)    # ❌ ValidationError → in FastAPI: 422 with details
-```
-The 422 body tells the frontend exactly which field failed and why.
-
-🟩 **MERN way:** `z.coerce.number()` converts `"5"` → 5; `schema.safeParse(x)` returns `{ success, error }`, and `error.issues` ≈ Pydantic's 422 detail list.
-
-### T93. Optional fields, defaults, `Field`
-```python
-from typing import Optional
-from pydantic import BaseModel, Field
-class OrderCreate(BaseModel):
-    customer_id: int                               # required
-    note: Optional[str] = None                     # optional
-    qty: int = Field(1, ge=1, le=50)               # default 1, must be 1..50
-    postcode: str = Field(..., min_length=5)       # ... = required
-```
-⚠️ `Optional[str]` without `= None` is still **required** (it just may be null).
-
-🟩 **MERN way**
-```ts
-z.object({
-  customerId: z.number(),
-  note: z.string().nullable().optional(),
-  qty: z.number().int().min(1).max(50).default(1),
-  postcode: z.string().min(5),
-});
-// Mongoose: qty: { type: Number, min: 1, max: 50, default: 1, required: true }
-```
-
-### T94. Nested models & lists
-```python
-class ProductIn(BaseModel):
-    name: str
-    qty: int
-class OrderIn(BaseModel):
-    customer_id: int
-    products: list[ProductIn]          # validates every item
-```
-
-🟩 **MERN way:** `products: z.array(z.object({ name: z.string(), qty: z.number() }))`. In Mongoose: `products: [productSchema]` (an embedded sub-document array).
-
-### T95. From ORM objects: `from_attributes`
-🧠 Lets a schema read from a **SQLAlchemy object** (attributes) instead of a dict.
-```python
-class EscalationReasonsSchema(BaseModel):
-    ...
-    class Config:
-        orm_mode = True            # Pydantic v1 name (old)
-        from_attributes = True     # Pydantic v2 name ✅
-
-EscalationReasonsSchema.model_validate(db_row)     # ORM row → schema
-```
-🏢 dms-backend has both names in old files. In **new** code use v2: `model_config = ConfigDict(from_attributes=True)`.
-
-🟩 **MERN way:** Mongoose documents → plain objects with `doc.toObject()` / `.lean()` before sending (≈ `model_validate(db_row)` with `from_attributes`).
-
-### T96. Create vs Update vs Response schemas
-| Schema | Purpose | Typical fields |
-|---|---|---|
-| `XCreate` | POST body | required fields, no `id` |
-| `XUpdate` | PUT/PATCH body | everything `Optional` |
-| `XResponse` | output | `id`, timestamps, safe fields only |
-⚠️ Never return passwords, tokens or internal flags. The response schema is your filter.
-🏢 Validators: `@model_validator` (v2) for cross-field rules; see `assets/schemas/asset_schema.py`.
-
-🟩 **MERN way:** the same idea with zod: `CreateOrder`, `UpdateOrder = CreateOrder.partial()` (all optional), and a response picker. Mongoose `select: false` on a field (e.g. `password`) keeps it out of query results.
-
-## 📝 Quiz: Day 16 (Q138–Q145)
-**Q138.** What's the TypeScript/JS equivalent of a Pydantic model?
-**Q139.** What happens with `id="5"` for an `int` field? And with `id="abc"`?
-**Q140.** v1 `.dict()` is called what in v2?
-**Q141.** Is `note: Optional[str]` (no default) required?
-**Q142.** How do you say "qty between 1 and 50, default 1"?
-**Q143.** What does `from_attributes=True` allow?
-**Q144.** Why have separate Create and Response schemas?
-**Q145.** Write `DriverCreate` (name 2–50 chars, van optional, max_jobs int default 10, ≥1) and `DriverResponse` (id + name + van).
-
-<details><summary>▶ Answers</summary>
-
-- **Q138.** a TS interface plus a runtime validator (zod/yup)
-- **Q139.** converted to `5` · ValidationError (422 in FastAPI)
-- **Q140.** `.model_dump()`
-- **Q141.** yes: required, but it may be `None`
-- **Q142.** `qty: int = Field(1, ge=1, le=50)`
-- **Q143.** building the schema from an object's attributes (a SQLAlchemy row)
-- **Q144.** input and output need different fields; the response hides internal/sensitive data
-- **Q145.**
-```python
-class DriverCreate(BaseModel):
-    name: str = Field(..., min_length=2, max_length=50)
-    van: Optional[str] = None
-    max_jobs: int = Field(10, ge=1)
-
-class DriverResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    name: str
-    van: Optional[str] = None
-```
-</details>
-
----
----
-
-# 📅 Day 17: SQL basics (MySQL)
-🏢 dms-backend uses **MySQL**. Table names are PascalCase: `Orders`, `EscalationReasons`.
-
-### T97. Tables, rows, columns, keys
-🏠 A table is a spreadsheet: **columns** = fields, **rows** = records.
-- **Primary key** (`id`): unique per row.
-- **Foreign key** (`customer_id` → `Customers.id`): a link to another table.
-- **NULL** = no value (Python `None`).
-
-🟩 **MERN way: MongoDB vs MySQL**
-| MongoDB (MERN) | MySQL (dms-backend) |
-|---|---|
-| database | database |
-| **collection** `orders` | **table** `Orders` |
-| **document** `{...}` | **row** |
-| field | column |
-| `_id` (ObjectId) | `id` (int, auto-increment) |
-| reference `customerId: ObjectId` | foreign key `customer_id` |
-| flexible schema | fixed schema (migrations) |
-
-### T98. `SELECT`
-```sql
-SELECT id, customer_id, status
-FROM Orders
-WHERE status = 'D' AND client_id = 1
-ORDER BY created_at DESC
-LIMIT 20 OFFSET 40;               -- page 3 of 20
-
-SELECT * FROM Orders WHERE id IN (101, 102);
-SELECT * FROM Orders WHERE postcode LIKE 'SW1%';   -- starts with SW1
-SELECT * FROM Orders WHERE created_at BETWEEN '2026-11-01' AND '2026-11-30';
-```
-🟨 It's like `.filter().sort().slice()`, but run by the database.
-
-🟩 **MERN way**
-```js
-await Order.find({ status: "D", clientId: 1 })        // WHERE
-  .select("customerId status")                         // SELECT columns
-  .sort({ createdAt: -1 })                             // ORDER BY ... DESC
-  .skip(40).limit(20);                                 // OFFSET / LIMIT
-Order.find({ _id: { $in: ids } });                     // IN
-Order.find({ postcode: /^SW1/ });                      // LIKE 'SW1%'
-Order.find({ createdAt: { $gte: start, $lte: end } }); // BETWEEN
-```
-
-### T99. `INSERT`, `UPDATE`, `DELETE`
-```sql
-INSERT INTO Notes (order_id, note) VALUES (101, 'Leave at door');
-UPDATE Orders SET status = 'C' WHERE id = 101;
-DELETE FROM Notes WHERE id = 5;
-```
-⚠️ **UPDATE/DELETE without WHERE changes EVERY row.** Always write the `WHERE` first.
-🏢 dms-backend usually **soft-deletes**: `UPDATE ... SET is_deleted = 1, deleted_at = NOW()` instead of `DELETE` (T109).
-
-🟩 **MERN way**
-```js
-await Note.create({ orderId: 101, note: "Leave at door" });          // INSERT
-await Order.updateOne({ _id: 101 }, { $set: { status: "C" } });      // UPDATE ... WHERE
-await Note.deleteOne({ _id: 5 });                                    // DELETE ... WHERE
-await Order.updateMany({}, { $set: { status: "C" } });               // ⚠️ updates EVERYTHING (like no WHERE)
-```
-
-### T100. NULL handling
-```sql
-WHERE driver_id IS NULL           -- ✅
-WHERE driver_id = NULL            -- ❌ always false!
-COALESCE(note, 'no note')         -- default for NULL    (Python: x or "no note")
-```
-🏢 Same idea as T14: in SQLAlchemy `Model.col.is_(None)` becomes `IS NULL`.
-
-🟩 **MERN way:** `Order.find({ driverId: null })` matches null **or a missing field**; `{ driverId: { $exists: false } }` = missing only. Default for null: `$ifNull` in aggregation (≈ `COALESCE`).
-
-## 📝 Quiz: Day 17 (Q146–Q153)
-**Q146.** What is a primary key? A foreign key?
-**Q147.** Write SQL: the 10 newest orders with status `'D'`.
-**Q148.** What's dangerous about `UPDATE Orders SET status='C';`?
-**Q149.** Why doesn't `WHERE driver_id = NULL` work?
-**Q150.** Find postcodes starting with `LS`.
-**Q151.** What is "soft delete"?
-**Q152.** Page 2 with 25 per page: `LIMIT ? OFFSET ?`
-**Q153.** Write SQL: count orders per status. (Preview of Day 18: try it!)
-
-<details><summary>▶ Answers</summary>
-
-- **Q146.** PK = the unique id of each row · FK = a column pointing to another table's PK
-- **Q147.** `SELECT * FROM Orders WHERE status='D' ORDER BY created_at DESC LIMIT 10;`
-- **Q148.** no WHERE → every order is changed
-- **Q149.** NULL isn't equal to anything; use `IS NULL`
-- **Q150.** `WHERE postcode LIKE 'LS%'`
-- **Q151.** mark a row deleted (`is_deleted=1`, `deleted_at`) instead of removing it
-- **Q152.** `LIMIT 25 OFFSET 25`
-- **Q153.** `SELECT status, COUNT(*) FROM Orders GROUP BY status;`
-</details>
-
----
----
-
-# 📅 Day 18: Joins, GROUP BY, indexes, transactions
-
-### T101. JOINs
-```sql
-SELECT o.id, c.name
-FROM Orders o
-JOIN Customers c ON c.id = o.customer_id;        -- INNER: only orders WITH a customer
-
-SELECT o.id, d.name
-FROM Orders o
-LEFT JOIN Drivers d ON d.id = o.driver_id;       -- LEFT: ALL orders, d.name NULL if no driver
-```
-🏠 INNER = only parcels that have a matching label · LEFT = all parcels, with a blank label where there's none.
-
-🟩 **MERN way**
-```js
-// Mongoose populate ≈ LEFT JOIN by reference
-await Order.find().populate("driverId", "name");
-// aggregation $lookup ≈ JOIN
-await Order.aggregate([{ $lookup: { from: "customers", localField: "customerId",
-                                    foreignField: "_id", as: "customer" } }]);
-```
-Or **embed** related data in the document, which avoids the join entirely (a Mongo design choice).
-
-### T102. `GROUP BY`, aggregates, `HAVING`
-```sql
-SELECT customer_id, COUNT(*) AS orders, SUM(qty) AS items
-FROM Orders
-WHERE status <> 'C'
-GROUP BY customer_id
-HAVING COUNT(*) > 5              -- filter AFTER grouping (WHERE filters before)
-ORDER BY orders DESC;
-```
-Aggregates: `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`.
-🟨 Like `reduce` grouping in JS (T27 + T28 in Python).
-
-🟩 **MERN way**
-```js
-await Order.aggregate([
-  { $match: { status: { $ne: "C" } } },                                      // WHERE
-  { $group: { _id: "$customerId", orders: { $sum: 1 }, items: { $sum: "$qty" } } },  // GROUP BY
-  { $match: { orders: { $gt: 5 } } },                                        // HAVING
-  { $sort: { orders: -1 } },
-]);
-```
-
-### T103. Indexes
-🧠 An index is like a book's index: it makes `WHERE`/`JOIN`/`ORDER BY` on that column fast.
-- Index the columns you filter/join on (`customer_id`, `status`, `created_at`).
-- Too many indexes slow down writes.
-🏢 `TimestampMixin` adds `index=True` on `created_at`, `client_id`, etc. `EXPLAIN SELECT ...` shows whether an index is used.
-
-🟩 **MERN way:** `orderSchema.index({ customerId: 1, createdAt: -1 });` · `Order.find(q).explain()` (≈ `EXPLAIN`). The same trade-off: faster reads, slower writes.
-
-### T104. Transactions
-🧠 Several changes that **all succeed or all fail** together.
-```sql
-START TRANSACTION;
-UPDATE Stock SET qty = qty - 1 WHERE product_id = 7;
-INSERT INTO OrderProducts (order_id, product_id) VALUES (101, 7);
-COMMIT;        -- or ROLLBACK; to undo both
-```
-🏠 A bank transfer: money leaves one account **and** arrives in the other, or neither happens.
-🏢 SQLAlchemy: `db.commit()` / `db.rollback()` (T112). Row locks: a recent dms-backend commit "Fail fast on master Orders row-lock waits", which is why long transactions are dangerous.
-
-🟩 **MERN way:** MongoDB transactions need a replica set:
-```js
-const s = await mongoose.startSession();
-await s.withTransaction(async () => {
-  await Stock.updateOne({ productId: 7 }, { $inc: { qty: -1 } }, { session: s });
-  await OrderProduct.create([{ orderId: 101, productId: 7 }], { session: s });
-});   // commit, or rollback on error
-```
-
-## 📝 Quiz: Day 18 (Q154–Q161)
-**Q154.** INNER JOIN vs LEFT JOIN?
-**Q155.** WHERE vs HAVING?
-**Q156.** Write SQL: total qty per city, only for cities with more than 100 items.
-**Q157.** What does an index speed up? What does it slow down?
-**Q158.** How do you check whether a query uses an index?
-**Q159.** What is a transaction?
-**Q160.** What does ROLLBACK do?
-**Q161.** Write SQL: all orders with the driver's name, including orders with no driver.
-
-<details><summary>▶ Answers</summary>
-
-- **Q154.** INNER = only matching rows · LEFT = all left rows, NULLs where there's no match
-- **Q155.** WHERE filters rows before grouping; HAVING filters groups after
-- **Q156.** `SELECT city, SUM(qty) FROM Orders GROUP BY city HAVING SUM(qty) > 100;`
-- **Q157.** speeds up reads (WHERE/JOIN/ORDER BY) · slows down writes
-- **Q158.** `EXPLAIN SELECT ...`
-- **Q159.** a group of changes that all succeed or all fail
-- **Q160.** undoes everything since the transaction started
-- **Q161.** `SELECT o.*, d.name FROM Orders o LEFT JOIN Drivers d ON d.id = o.driver_id;`
-</details>
-
----
----
-
-# 📅 Day 19: SQLAlchemy models & sessions
-🏢 dms-backend uses **SQLAlchemy 2.0** with the classic `db.query(...)` style. Models live in `app/services/<module>/models/`.
-
-### T105. What an ORM is
-🧠 **O**bject **R**elational **M**apper: work with **Python classes/objects** instead of writing SQL strings.
-| SQL | SQLAlchemy |
-|---|---|
-| table `Orders` | class `Orders` |
-| a row | an `Orders` object |
-| a column | a class attribute: `Orders.status` |
-🟨 Like Prisma / TypeORM / Sequelize in Node.
-
-🟩 **MERN way:** **Mongoose** is MERN's ODM (Object *Document* Mapper) ≈ SQLAlchemy ORM. `Order.find()` ≈ `db.query(Orders)`.
-
-### T106. Engine & Session
-🧠 **Engine** = the connection pool to MySQL (one per app) · **Session** = one unit of work: queries + changes, then commit.
-🏠 The engine is the depot's phone line; a session is one phone call where you place and confirm orders.
-🏢 `app/dependencies/config/database.py` creates the engines (`get_db_url(role)` uses separate read/write roles, see `db_router.py`); routes get a session through `db: Session = Depends(get_db)`.
-⚠️ Never create sessions by hand in routes. Always use `get_db`.
-
-🟩 **MERN way:** `mongoose.connect(MONGO_URL)` once at startup = the engine/pool. There's no per-request session object; you call models directly (`Order.find()`). In FastAPI you get `db: Session` per request.
-
-### T107. Defining a model
-🏢 Real model, `app/services/order/models/escalation_reasons.py`:
-```python
-class EscalationReasons(TimestampMixin, Module):
-    __tablename__ = "EscalationReasons"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    order_reason_id = Column(Integer, ForeignKey("OrderReasons.id"))
-    escalation_type_id = Column(Integer, ForeignKey("EscalationTypes.id"))
-    failure_reason_id = Column(Integer, nullable=True)
-    is_deleted = Column(Boolean, default=False, server_default=text("0"), nullable=False)
-    deleted_at = Column(DateTime, nullable=True)
-```
-| Column type | Python | MySQL |
-|---|---|---|
-| `Integer` | int | INT |
-| `String(50)` | str | VARCHAR(50) |
-| `Boolean` | bool | TINYINT(1) |
-| `DateTime` | datetime | DATETIME |
-| `Numeric(10, 2)` | Decimal | DECIMAL |
-Options: `primary_key`, `nullable`, `default` (Python side), `server_default` (DB side), `index`, `unique`.
-
-🟩 **MERN way**
-```js
-const escalationReasonSchema = new Schema({
-  orderReasonId: { type: Schema.Types.ObjectId, ref: "OrderReason" },   // ≈ ForeignKey
-  failureReasonId: { type: Number, default: null },
-  isDeleted: { type: Boolean, default: false },
-  deletedAt: Date,
-}, { timestamps: true });                                                 // ≈ TimestampMixin
-export const EscalationReason = model("EscalationReason", escalationReasonSchema);  // __tablename__
-```
-
-### T108. `ForeignKey` & `relationship`
-```python
-order_reason_id = Column(Integer, ForeignKey("OrderReasons.id"))   # the DB link
-order_reason = relationship("OrderReasons")                         # Python access
-reason.order_reason.name        # follow the link like an attribute
-```
-⚠️ Accessing a relationship in a loop runs **one query per row** (the N+1 problem, T114).
-
-🟩 **MERN way:** `ref: "OrderReason"` + `.populate("orderReasonId")` ≈ `ForeignKey` + `relationship()`. Populating inside a loop has the same N+1 risk.
-
-### T109. Common model patterns in dms-backend
-- **`TimestampMixin`** → `created_at/by`, `updated_at/by`, `client_id` on every table.
-- **Soft delete** → `is_deleted`, `deleted_at`, `deleted_by`. Filter `is_deleted == False` in queries!
-- **`client_id`** → multi-tenant: always filter by the user's organisation (`order_queryset(db, client_id=dms_user.organisation_id)`).
-- **Seeders** → `last_perform_seeder_date()` + JSON files for fixed lookup data.
-
-🟩 **MERN way:** `{ timestamps: true }` (≈ TimestampMixin) · soft delete with an `isDeleted` field or the `mongoose-delete` plugin · multi-tenant: add `clientId` to every query, often via a query middleware `schema.pre("find", function () { this.where({ clientId }) })`.
-
-## 📝 Quiz: Day 19 (Q162–Q169)
-**Q162.** What does ORM stand for, and what's the JS equivalent?
-**Q163.** Engine vs Session?
-**Q164.** How does a route get a session in dms-backend?
-**Q165.** `default=` vs `server_default=`?
-**Q166.** What does `relationship("OrderReasons")` give you?
-**Q167.** Which columns does `TimestampMixin` add?
-**Q168.** Why must most queries filter by `client_id` and `is_deleted`?
-**Q169.** Write a model `DriverNotes` (table `DriverNotes`): id PK, driver_id FK → `Drivers.id`, note String(500) not null, is_deleted default False, using `TimestampMixin`.
-
-<details><summary>▶ Answers</summary>
-
-- **Q162.** Object Relational Mapper · Prisma/TypeORM/Sequelize
-- **Q163.** engine = the connection pool for the whole app; session = one unit of work (queries + commit)
-- **Q164.** `db: Session = Depends(get_db)`
-- **Q165.** `default` is set by Python when inserting; `server_default` is set by MySQL itself
-- **Q166.** access to the related object as an attribute (`row.order_reason`)
-- **Q167.** created_at/by, updated_at/by, sync_*_at, client_id
-- **Q168.** so users only see their own organisation's data and deleted rows are hidden
-- **Q169.**
-```python
-class DriverNotes(TimestampMixin):
-    __tablename__ = "DriverNotes"
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    driver_id = Column(Integer, ForeignKey("Drivers.id"), index=True)
-    note = Column(String(500), nullable=False)
-    is_deleted = Column(Boolean, default=False, server_default=text("0"), nullable=False)
-```
-</details>
-
----
----
-
-# 📅 Day 20: SQLAlchemy queries & writes
-
-### T110. Reading: `query`, `filter`, `first`, `all`
-```python
-order = db.query(Orders).filter(Orders.id == order_id).first()    # one row or None
-orders = db.query(Orders).filter(Orders.status == "D").all()       # list
-count = db.query(Orders).filter(...).count()
-db.query(Orders).get(101)            # by PK (legacy) → prefer db.get(Orders, 101)
-db.query(Orders.id, Orders.status)   # only some columns
-.order_by(Orders.created_at.desc()).offset(20).limit(20)
-```
-⚠️ In `.filter()` use `==` (not `=`). It builds SQL; it doesn't compare in Python.
-🏢 `retrieve_order`: `order_queryset(db=db, client_id=...).filter(Orders.id == order_id).first()`
-
-🟩 **MERN way**
-```js
-await Order.findOne({ _id: id });             // .first()  → null if none
-await Order.find({ status: "D" });            // .all()    → [] if none
-await Order.countDocuments({...});            // .count()
-await Order.findById(101);                    // db.get(Orders, 101)
-```
-
-### T111. Filter operators
-```python
-from sqlalchemy import and_, or_
-.filter(Orders.status != "C")
-.filter(Orders.id.in_([101, 102]))                  # IN
-.filter(Orders.postcode.like("SW1%"))               # LIKE
-.filter(Orders.driver_id.is_(None))                 # IS NULL   (T14!)
-.filter(Orders.driver_id.isnot(None))               # IS NOT NULL
-.filter(Orders.created_at.between(start, end))
-.filter(or_(Orders.status == "D", Orders.status == "P"))
-.filter(Orders.client_id == cid, Orders.is_deleted == False)   # commas = AND
-```
-⚠️ Python's `and`/`or`/`not`/`in` **don't work** inside filters; use `and_`, `or_`, `~`, `.in_()`.
-⚠️ `Orders.is_deleted == False` triggers flake8 E712; `.is_(False)` is the cleaner alternative.
-
-🟩 **MERN way**
-```js
-{ status: { $ne: "C" } }                       // !=
-{ _id: { $in: [101, 102] } }                   // .in_()
-{ postcode: /^SW1/ }                           // .like("SW1%")
-{ driverId: null }                             // .is_(None)
-{ driverId: { $ne: null } }                    // .isnot(None)
-{ $or: [{ status: "D" }, { status: "P" }] }    // or_()
-{ clientId: cid, isDeleted: false }            // commas = AND (same!)
-```
-
-### T112. Writing: add, commit, refresh, rollback
-```python
-note = Notes(order_id=101, note="Leave at door", created_by=user.email)
-db.add(note)          # stage
-db.commit()           # save to MySQL (transaction committed)
-db.refresh(note)      # reload (gets the new id, server defaults)
-note.id
 
 try:
-    ...
-    db.commit()
-except Exception:
-    db.rollback()     # undo on error
-    raise
-```
-🏢 dms-backend's `DBSession` middleware and "ambient session" also manage commit/rollback around requests. Check how the module you're editing does it before adding your own commits.
+    with open("orders.json") as f:
+        orders = json.load(f)
+except FileNotFoundError:
+    print("orders.json not found")
+else:
+    totals = {}
+    for o in orders:
+        if o["status"] == "cancelled":
+            continue
+        city = o["city"]
+        totals[city] = totals.get(city, 0) + o["qty"]
 
-🟩 **MERN way:** `const note = await Note.create({...})` saves immediately and returns the doc with `_id`. There's no separate `add`/`commit` step unless you use a transaction session (T104).
+    for city, qty in totals.items():
+        print(f"{city}: {qty} items, fee {fee(qty)}")
 
-### T113. Update & delete
-```python
-order.status = "C"                    # change attributes…
-db.commit()                           # …then commit
-
-db.query(Orders).filter(Orders.id.in_(ids)).update({"status": "C"}, synchronize_session=False)   # bulk
-# soft delete (preferred in DMS)
-row.is_deleted = True; row.deleted_at = datetime.now(timezone.utc); row.deleted_by = user.email
-db.commit()
-```
-
-🟩 **MERN way**
-```js
-order.status = "C"; await order.save();                                   // ≈ attribute + commit
-await Order.updateMany({ _id: { $in: ids } }, { $set: { status: "C" } }); // bulk update
-await Order.updateOne({ _id }, { $set: { isDeleted: true, deletedAt: new Date() } });   // soft delete
-```
-
-### T114. Joins, eager loading & N+1
-```python
-db.query(Orders, Customers.name).join(Customers, Customers.id == Orders.customer_id).all()
-
-# N+1 problem ❌
-for r in reasons:            # 1 query
-    print(r.order_reason.name)   # +1 query PER row → 1001 queries for 1000 rows
-# Fix ✅: load related rows in the same query
-from sqlalchemy.orm import joinedload
-db.query(EscalationReasons).options(joinedload(EscalationReasons.order_reason)).all()
-```
-💡 Print the SQL: `print(query.statement.compile(compile_kwargs={"literal_binds": True}))`, or turn on echo.
-
-🟩 **MERN way:** `.populate()` in one query instead of `findById` inside a loop · `.lean()` for fast read-only plain objects · `mongoose.set("debug", true)` prints the queries (≈ SQLAlchemy echo).
-
-## 📝 Quiz: Day 20 (Q170–Q177)
-**Q170.** `.first()` vs `.all()`: what does each return when nothing matches?
-**Q171.** Why does `.filter(Orders.id = 5)` fail?
-**Q172.** How do you write `WHERE driver_id IS NULL`?
-**Q173.** How do you write `status = 'D' OR status = 'P'`?
-**Q174.** After `db.add(x)`, is the row in MySQL yet?
-**Q175.** Why call `db.refresh(x)` after commit?
-**Q176.** What is the N+1 problem, and one fix?
-**Q177.** Write: get all non-deleted orders for `client_id=cid` with no driver, newest first, page 2 of 20.
-
-<details><summary>▶ Answers</summary>
-
-- **Q170.** `.first()` → `None` · `.all()` → `[]`
-- **Q171.** `=` is assignment (SyntaxError); use `==`
-- **Q172.** `.filter(Orders.driver_id.is_(None))`
-- **Q173.** `.filter(or_(Orders.status == "D", Orders.status == "P"))` or `.filter(Orders.status.in_(["D", "P"]))`
-- **Q174.** no, not until `db.commit()` (or a flush)
-- **Q175.** to load DB-generated values (id, server defaults)
-- **Q176.** one extra query per row when accessing relationships in a loop · `joinedload`/`selectinload`, or a join
-- **Q177.**
-```python
-(db.query(Orders)
-   .filter(Orders.client_id == cid, Orders.is_deleted.is_(False), Orders.driver_id.is_(None))
-   .order_by(Orders.created_at.desc())
-   .offset(20).limit(20)
-   .all())
+    with open("summary.json", "w") as f:
+        json.dump(totals, f, indent=2)
 ```
 </details>
 
----
----
+## 📌 Day 8
 
-# 📅 Day 21: Alembic migrations
-
-### T115. What a migration is
-🧠 A **versioned script** that changes the database structure (add a table/column/index), so every environment (your laptop, staging, production) ends up with the same schema.
-🏠 Building plans with numbered revisions: each one says exactly what to add or remove.
-🟨 Like Prisma Migrate / Knex migrations.
-
-🟩 **MERN way:** MongoDB has no fixed schema, so adding a field usually needs **no migration**; Mongoose just starts writing it. **Data** migrations (backfilling or renaming fields) still use tools like `migrate-mongo`. In SQL (MySQL), **every** structure change needs a migration.
-
-### T116. Creating one
-```bash
-poetry run alembic revision --autogenerate -m "add DriverNotes table"
-```
-- Alembic compares your **models** with the **database** and writes `alembic/versions/<id>_add_drivernotes_table.py`.
-- ⚠️ **Always read the generated file.** Autogenerate can miss renames (it sees drop + add) and may pick up unrelated diffs.
-```python
-def upgrade():
-    op.create_table("DriverNotes", sa.Column("id", sa.Integer(), primary_key=True), ...)
-def downgrade():
-    op.drop_table("DriverNotes")
-```
-
-🟩 **MERN way:** `npx migrate-mongo create add-driver-notes` → you write `up(db)` / `down(db)` by hand (no autogenerate). For SQL databases in Node: Prisma `npx prisma migrate dev` (with autogenerate) or Knex/Sequelize migrations.
-
-### T117. Applying & undoing
-```bash
-alembic upgrade head        # apply everything up to the latest
-alembic downgrade -1        # undo the last one
-alembic current             # which revision the DB is on
-alembic history             # list
-```
-`down_revision` chains the files. Two people creating migrations from the same parent → "multiple heads" → `alembic merge heads`.
-
-🟩 **MERN way:** `npx migrate-mongo up` / `down` / `status` ≈ `alembic upgrade head` / `downgrade -1` / `current`.
-
-### T118. Team rules
-- One migration per change; a clear `-m` message.
-- Never edit a migration that's already been run on staging/production. Make a new one.
-- Adding a NOT NULL column to a big table → give it a `server_default`, or the migration fails/locks.
-- Big tables (`Orders`): adding an index can lock; coordinate with the team.
-🏢 Migrations live in `alembic/versions/`; config is in `alembic.ini` and `alembic/env.py`.
-
-🟩 **MERN way:** the same team rules apply to any migration tool: never edit an applied migration, keep them small, and be careful with big collections/tables. Adding an index on a big Mongo collection can also be slow.
-
-## 📝 Quiz: Day 21 (Q178–Q184)
-**Q178.** Why do we need migrations instead of editing tables by hand?
-**Q179.** Which command creates a migration from model changes?
-**Q180.** Which command applies all migrations?
-**Q181.** What should you always do after `--autogenerate`?
-**Q182.** What does `downgrade()` do?
-**Q183.** What is "multiple heads", and how do you fix it?
-**Q184.** Why add a `server_default` when adding a NOT NULL column to an existing table?
-
-<details><summary>▶ Answers</summary>
-
-- **Q178.** every environment gets the same, versioned, repeatable schema changes
-- **Q179.** `alembic revision --autogenerate -m "..."`
-- **Q180.** `alembic upgrade head`
-- **Q181.** read and fix the generated file
-- **Q182.** reverses `upgrade()`
-- **Q183.** two migrations share a parent · `alembic merge heads`
-- **Q184.** existing rows need a value, otherwise the migration fails
-</details>
-
----
----
-
-# 📅 Day 22: Auth: hashing, JWT, permissions
-
-### T119. Authentication vs authorization
-- **Authentication** = *who are you?* (login, token) → failure = **401**
-- **Authorization** = *what may you do?* (permissions) → failure = **403**
-🏠 Authentication is showing your ID at the depot gate; authorization is whether that ID lets you into the warehouse.
-
-🟩 **MERN way:** the same concepts: an auth middleware sends 401 when the token is missing or invalid; a role/permission middleware sends 403.
-
-### T120. Password hashing
-🧠 Never store passwords. Store a **one-way hash**; on login, hash the input and compare.
-```python
-from passlib.hash import argon2
-hashed = argon2.hash("secret")
-argon2.verify("secret", hashed)    # True
-```
-🏢 `passlib[argon2]` is in `pyproject.toml`.
-
-🟩 **MERN way**
-```js
-import bcrypt from "bcrypt";                       // or argon2 (npm i argon2)
-const hash = await bcrypt.hash("secret", 10);
-await bcrypt.compare("secret", hash);              // true
-// Mongoose pre-save hook: userSchema.pre("save", async function () { this.password = await bcrypt.hash(...) })
-```
-
-### T121. JWT
-🧠 A signed token: `header.payload.signature`. The server can **verify** it without a DB lookup.
-```python
-import jwt
-token = jwt.encode({"sub": "user-1", "exp": expiry}, SECRET, algorithm="HS256")
-data = jwt.decode(token, SECRET, algorithms=["HS256"])     # raises if expired/tampered
-```
-- Sent as `Authorization: Bearer <token>`.
-- The payload is **readable by anyone** (base64), so never put secrets in it.
-🏢 `sso_login/decorator.py` has `jwt_required` / `jwt_required_async`; `Revocations` (on every router, T85) checks revoked tokens; `AuthMiddleware` runs on every request.
-
-🟩 **MERN way**
-```js
-import jwt from "jsonwebtoken";
-const token = jwt.sign({ sub: user.id }, SECRET, { expiresIn: "1h" });
-const data = jwt.verify(token, SECRET);           // throws TokenExpiredError
-// auth middleware:
-const auth = (req, res, next) => {
-  try { req.user = jwt.verify(req.headers.authorization?.split(" ")[1], SECRET); next(); }
-  catch { res.status(401).json({ error: "Unauthorized" }); }
-};
-```
-
-### T122. Permissions in dms-backend
-🏢 Permission strings like `"dms.order.view.read"`:
-```python
-@router.get("/{order_id}")
-@check_permission("dms.order.view.read", ["dms.portal.order.view.read"])   # primary + fallbacks
-def retrieve_order(request: Request, ...):
-```
-- `has_permissions(request, perm)` checks the user's permissions (`get_permission(user_id)` → `(user, permissions)`).
-- `request.state.permissions` is stored for the permission-logging middleware.
-- Plus **data-level** access: `fetch_accessible_customer_ids` and the `client_id` filter, so users only see their own customers' orders.
-
-🟩 **MERN way:** `router.get("/orders/:id", auth, checkPermission("dms.order.view.read"), getOrder)` (see T64), plus a tenant filter `Order.find({ clientId: req.user.clientId })` ≈ dms-backend's `client_id` filter.
-
-### T123. Security checklist for every new endpoint
-- [ ] `@check_permission(...)` with the right permission string
-- [ ] filter by `client_id` / accessible customers
-- [ ] the response schema hides internal fields
-- [ ] validate the input with Pydantic
-- [ ] never log tokens or passwords
-- [ ] use SQLAlchemy params, never f-strings in SQL (**SQL injection**)
-
-🟩 **MERN way: same checklist, MERN tools:** auth + permission middleware · filter by `clientId` · `select: false` / a `toJSON` transform to hide fields · validate with zod/Joi · never log tokens · **NoSQL injection**: sanitise `req.body` (e.g. `{"$gt": ""}` tricks) with `express-mongo-sanitize`.
-
-## 📝 Quiz: Day 22 (Q185–Q192)
-**Q185.** Authentication vs authorization, and their status codes?
-**Q186.** Why hash passwords instead of encrypting/storing them?
-**Q187.** Can anyone read a JWT's payload?
-**Q188.** What happens in `jwt.decode` with an expired token?
-**Q189.** What's the permission string for viewing an order?
-**Q190.** Besides permissions, how does dms-backend stop users seeing other clients' orders?
-**Q191.** Why is `f"SELECT * FROM Orders WHERE id = {order_id}"` dangerous?
-**Q192.** What does `request.state.permissions` hold, and who sets it?
-
-<details><summary>▶ Answers</summary>
-
-- **Q185.** who you are (401) · what you may do (403)
-- **Q186.** a hash is one-way, so a database leak doesn't reveal the passwords
-- **Q187.** yes (base64); only the signature protects it from changes
-- **Q188.** it raises an exception (`ExpiredSignatureError`)
-- **Q189.** `dms.order.view.read`
-- **Q190.** filtering by `client_id` / accessible customer ids
-- **Q191.** SQL injection: user input becomes SQL
-- **Q192.** the list of permissions for this route; set by `check_permission`
-</details>
-
----
----
-
-# 📅 Day 23: Redis + Celery
-
-### T124. Redis as a cache
-🧠 A super-fast **in-memory key → value store**. Used to avoid slow repeated work (DB queries, API calls).
-🏠 A whiteboard by the dispatch desk: quick to read, wiped from time to time.
-🏢 Real pattern, `file_operations/routers/department/department.py`:
-```python
-key = f"{config.ENV}.perimeter:department"
-data = redis_client.get(key)
-if not data:                                   # cache MISS → fetch + store
-    status_code, department = InternalRequest(...).send_request()
-    redis_client.set(key, json.dumps((status_code, department)))
-    redis_client.expire(key, 60 * 10)          # 10 minutes
-else:                                          # cache HIT
-    status_code, department = json.loads(data)
-```
-
-🟩 **MERN way**
-```js
-import Redis from "ioredis";
-const redis = new Redis(REDIS_URL);
-let data = await redis.get(key);
-if (!data) {
-  const departments = await fetchDepartments();
-  await redis.set(key, JSON.stringify(departments), "EX", 600);    // 10 min
-  data = departments;
-} else data = JSON.parse(data);
-```
-
-### T125. TTL & cache invalidation
-- **TTL** (time to live) = automatic expiry: `expire(key, seconds)` or `set(key, value, ex=600)`.
-- When the source data changes, **delete or refresh** the key, otherwise users see stale data.
-- Redis stores **strings/bytes** → `json.dumps` in, `json.loads` out (T46).
-🏢 The `warm_order_static_cache` beat task refreshes `OrderStaticData_*` keys every 30 minutes.
-
-🟩 **MERN way:** `redis.set(k, v, "EX", 300)` / `redis.expire(k, 300)` / `redis.del(k)` on update, the same TTL and invalidation rules. Redis is identical; only the client library differs.
-
-### T126. Celery tasks
-🧠 Run slow work **in the background** (emails, exports, integrations) so the API responds immediately.
-🏠 The counter takes your order and gives you a ticket; the kitchen cooks it in the back.
-```python
-@celery.task
-def send_delivery_sms(order_id): ...
-
-send_delivery_sms.delay(101)                         # queue it, return immediately
-call_cross_service.apply_async(args=[...], queue="x")   # with options
-```
-🏢 `celery = Celery("dms.celery")` in `config/celery_worker.py`; `offload_webhook_dispatcher.delay()` in `warehouse/.../event_ingest.py`.
-Run a worker: `celery -A app.dependencies.config.celery_worker.celery worker --loglevel=info`
-
-🟩 **MERN way: BullMQ** (Redis-backed queues) ≈ Celery:
-```js
-const smsQueue = new Queue("sms", { connection });
-await smsQueue.add("send", { orderId: 101 });            // ≈ send_delivery_sms.delay(101)
-new Worker("sms", async (job) => sendSms(job.data.orderId), { connection });   // ≈ celery worker
-```
-
-### T127. Celery beat (scheduled tasks)
-🏢 `celery.conf.beat_schedule` in `celery_worker.py`:
-```python
-"warm_order_static_cache_task": {
-    "task": "warm_order_static_cache",
-    "schedule": crontab(minute="*/30"),     # every 30 min
-},
-```
-`crontab(minute=0, hour="1-7")` = every hour between 01:00 and 07:00.
-🟨 Like `node-cron` + a job queue (BullMQ).
-
-🟩 **MERN way:** `node-cron` → `cron.schedule("*/30 * * * *", warmCache)`, or BullMQ repeatable jobs `{ repeat: { pattern: "*/30 * * * *" } }` ≈ Celery beat `crontab(minute="*/30")`.
-
-### T128. When to go async (Celery) vs inline
-| Inline in the route | Celery task |
-|---|---|
-| fast (< ~1s) | slow / heavy |
-| the user needs the result now | the user can be told "processing…" |
-| must be in the same transaction | retries on failure are useful |
-⚠️ Task arguments must be JSON-serialisable: pass **ids**, not ORM objects.
-
-🟩 **MERN way:** the same decision. Pass **ids** in the job data (`{ orderId }`), not Mongoose documents.
-
-## 📝 Quiz: Day 23 (Q193–Q200)
-**Q193.** What is Redis used for in dms-backend?
-**Q194.** Cache "hit" vs "miss"?
-**Q195.** What does TTL mean? How long is the department cache?
-**Q196.** Why `json.dumps` before `redis_client.set`?
-**Q197.** What's the difference between calling `task(101)` and `task.delay(101)`?
-**Q198.** Why pass `order_id` instead of the `order` object to a task?
-**Q199.** What does `crontab(minute="*/15")` mean?
-**Q200.** Write the cache pattern for `get_depots()`: key `"depots"`, a 5-minute TTL, fetching from `load_depots_from_db()` on a miss.
-
-<details><summary>▶ Answers</summary>
-
-- **Q193.** caching (static data, external API results) and as the Celery broker/backend
-- **Q194.** hit = found in the cache · miss = not there, so fetch and store
-- **Q195.** time to live (auto-expiry) · 10 minutes (`60 * 10`)
-- **Q196.** Redis stores strings/bytes, not Python objects
-- **Q197.** a direct call runs it now in this process; `.delay` queues it for a worker
-- **Q198.** task args must be serialisable; the task loads fresh data itself
-- **Q199.** every 15 minutes
-- **Q200.**
-```python
-def get_depots():
-    data = redis_client.get("depots")
-    if data:
-        return json.loads(data)
-    depots = load_depots_from_db()
-    redis_client.set("depots", json.dumps(depots), ex=300)
-    return depots
-```
-</details>
-
----
----
-
-# 📅 Day 24: Testing with pytest
-🏢 dms-backend tests live in `tests/` (`api/v0`, `api/v1`, `routers`, `services`, `factories`); fixtures are in `tests/conftest.py`.
-
-### T129. Test functions & `assert`
-```python
-# tests/test_fee.py      ← file and function names start with test_
-def test_free_delivery_over_1000():
-    assert delivery_fee(1500) == 0
-
-def test_invalid_qty_raises():
-    with pytest.raises(ValueError):
-        set_qty(0)
-```
-🟨 Jest: `test("...", () => expect(fee(1500)).toBe(0))`. pytest just uses plain `assert`.
-
-🟩 **MERN way: Jest**
-```js
-test("free delivery over 1000", () => {
-  expect(deliveryFee(1500)).toBe(0);           // assert delivery_fee(1500) == 0
-});
-test("invalid qty throws", () => {
-  expect(() => setQty(0)).toThrow();           // pytest.raises(ValueError)
-});
-```
-
-### T130. Fixtures & `conftest.py`
-🧠 A **fixture** = reusable setup, injected by **parameter name** (just like `Depends`!).
-```python
-@pytest.fixture
-def sample_order():
-    return {"id": 101, "qty": 2}
-
-def test_qty(sample_order):          # pytest passes the fixture in
-    assert sample_order["qty"] == 2
-```
-- `conftest.py` fixtures are shared by every test in the folder.
-- `scope="session"` = created once per run · `"function"` = fresh for each test.
-- `yield` in a fixture = setup → test → cleanup (T67 again!).
-
-🟩 **MERN way:** Jest uses `beforeEach` / `afterEach` / `beforeAll` instead of injected fixtures; shared setup goes in `jest.setup.js` (≈ `conftest.py`).
-
-### T131. Testing API endpoints
-🏢 `tests/conftest.py` builds an async client fixture:
-```python
-_app.dependency_overrides[get_db] = lambda: db_session      # use the TEST database
-async with AsyncClient(transport=ASGITransport(app=_app), base_url="http://test") as client:
-    yield client
-```
-A test then looks like:
-```python
-async def test_get_order_not_found(client, auth_headers):
-    res = await client.get("/orders/999999", headers=auth_headers)
-    assert res.status_code == 404
-```
-
-🟩 **MERN way: Supertest**
-```js
-import request from "supertest";
-test("404 for missing order", async () => {
-  const res = await request(app).get("/orders/999999").set("Authorization", token);
-  expect(res.status).toBe(404);
-});
-// test DB: mongodb-memory-server (≈ dms-backend overriding get_db with a test session)
-```
-
-### T132. Factories & mocking
-- **Factories** (`tests/factories/`, `pytest-factoryboy`) create test rows quickly: `OrderFactory(status="D")`.
-- **Mocking** replaces external calls (SMS, S3, other services):
-```python
-from unittest.mock import patch
-with patch("app.services.x.send_sms") as fake:
-    ...
-    fake.assert_called_once()
-```
-
-🟩 **MERN way:** factories with `@faker-js/faker` or `fishery`; mocking with `jest.mock("../services/sms")` and `expect(sendSms).toHaveBeenCalledTimes(1)` (≈ `patch` + `assert_called_once`).
-
-### T133. Running tests
-```bash
-poetry run pytest                       # all
-poetry run pytest tests/api/v1 -k order # a folder + a name filter
-poetry run pytest -x -vv                # stop at the first failure, verbose
-make test_only                          # Docker services + coverage report
-```
-⚠️ The `conftest.py` note says tests only work if the service containers are running (see the Makefile).
-
-🟩 **MERN way:** `npx jest` · `npx jest orders` (≈ `-k order`) · `npx jest --bail --verbose` (≈ `-x -vv`) · `npx jest --coverage`.
-
-## 📝 Quiz: Day 24 (Q201–Q208)
-**Q201.** How does pytest find tests?
-**Q202.** How do you test that a function raises `ValueError`?
-**Q203.** How does a test receive a fixture?
-**Q204.** What does `scope="session"` mean for a fixture?
-**Q205.** How does dms-backend make the API use a test database?
-**Q206.** Why mock external services in tests?
-**Q207.** Which command runs only the tests with "order" in their name?
-**Q208.** Write tests for `calculate_total` (Q47): no coupon, with a coupon, express.
-
-<details><summary>▶ Answers</summary>
-
-- **Q201.** files `test_*.py`, functions `test_*`
-- **Q202.** `with pytest.raises(ValueError):`
-- **Q203.** by naming it as a parameter
-- **Q204.** created once for the whole test run
-- **Q205.** `app.dependency_overrides[get_db] = lambda: db_session`
-- **Q206.** tests stay fast and reliable, and don't send real SMS/emails
-- **Q207.** `pytest -k order`
-- **Q208.**
-```python
-def test_no_coupon():
-    assert calculate_total(2, 100) == 200
-def test_coupon():
-    assert calculate_total(2, 100, coupon="X") == 180
-def test_express():
-    assert calculate_total(1, 100, express=True) == 250
-```
-</details>
-
----
----
-
-# 📅 Day 25: Integrations: HTTP clients, retries, S3, Kafka, config
-
-### T134. Calling other APIs: `requests` / `httpx`
-```python
-import requests
-res = requests.get(url, params={"page": 1}, headers=h, timeout=10)
-res.raise_for_status()           # raises on 4xx/5xx
-data = res.json()
-
-import httpx                     # sync AND async
-async with httpx.AsyncClient(timeout=10) as client:
-    res = await client.post(url, json=payload)
-```
-🟨 `requests` ≈ axios (sync) · `httpx.AsyncClient` ≈ axios with await.
-⚠️ **Always set a timeout.** Without one, a slow partner API can hang your worker for ever.
-⚠️ `requests` is blocking, so don't use it inside `async def` routes (T72).
-🏢 `InternalRequest(...).send_request()` is the team's wrapper for calling other internal services (Perimeter, etc.).
-
-🟩 **MERN way**
-```js
-const res = await axios.get(url, { params: { page: 1 }, headers: h, timeout: 10_000 });
-res.data;                         // already parsed JSON (≈ res.json())
-// axios throws on 4xx/5xx by default (≈ raise_for_status)
-const r = await fetch(url, { signal: AbortSignal.timeout(10_000) });   // built-in fetch + timeout
-```
-
-### T135. Retries with `tenacity`
-```python
-from tenacity import retry, stop_after_delay, wait_exponential
-@retry(stop=stop_after_delay(3), wait=wait_exponential(multiplier=0.2))   # 🏢 app/resources.py
-def connect():
-    ...
-```
-Retry **temporary** failures (timeouts, 503), not 400/404.
-
-🟩 **MERN way:** `axios-retry` (`axiosRetry(axios, { retries: 3, retryDelay: axiosRetry.exponentialDelay })`) or `p-retry` ≈ tenacity.
-
-### T136. AWS S3 with `boto3`
-```python
-import boto3
-s3 = boto3.client("s3")
-s3.upload_file("pod.pdf", "bucket-name", "pods/101.pdf")
-url = s3.generate_presigned_url("get_object", Params={"Bucket": b, "Key": k}, ExpiresIn=3600)
-```
-🏢 Used for PODs, manifests and exports (e.g. `order_create/.../s3_manifest_source.py`, the `s3_resource` service).
-
-🟩 **MERN way**
-```js
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-await s3.send(new PutObjectCommand({ Bucket, Key: "pods/101.pdf", Body: file }));
-const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket, Key }), { expiresIn: 3600 });
-```
-
-### T137. Kafka (overview)
-🧠 An **event stream**: services publish events ("order delivered") and others consume them later. That decouples services.
-🏠 A depot noticeboard: anyone posts an update, and every team reads it when it's ready.
-🏢 `aiokafka` is in the test dependencies; GSIT/integration events flow between services. Learn the details when you get a ticket that touches it.
-
-🟩 **MERN way:** `kafkajs`, using `producer.send({ topic: "order-delivered", messages: [...] })` and `consumer.run({ eachMessage })`. The same concepts: topics, producers, consumers.
-
-### T138. Config & environment variables
-```python
-import os
-REGION = os.getenv("REGION", "USA")                               # 🏢 config/config.py
-GSIT_API_TIMEOUT = int(os.getenv("GSIT_API_TIMEOUT", 120))         # env vars are ALWAYS strings → convert
-```
-- Secrets live in `.env` files / CI variables, **never in code or git**.
-- `config.ENV` / `Environment.PRODUCTION` switch behaviour per environment.
-🟨 Node: `process.env.REGION ?? "USA"` + dotenv.
-
-🟩 **MERN way**
-```js
-import "dotenv/config";
-const REGION = process.env.REGION ?? "USA";
-const TIMEOUT = Number(process.env.GSIT_API_TIMEOUT ?? 120);   // env vars are strings in Node too
-```
-
-## 📝 Quiz: Day 25 (Q209–Q216)
-**Q209.** Why always pass `timeout=` to HTTP calls?
-**Q210.** What does `res.raise_for_status()` do?
-**Q211.** Which HTTP client should you use inside an `async def` route?
-**Q212.** Which errors are worth retrying, and which aren't?
-**Q213.** What is a presigned S3 URL?
-**Q214.** In one sentence, what is Kafka used for?
-**Q215.** Why `int(os.getenv("X", 120))`?
-**Q216.** Where must secrets never go?
-
-<details><summary>▶ Answers</summary>
-
-- **Q209.** so a slow API can't hang your process for ever
-- **Q210.** raises an exception for 4xx/5xx responses
-- **Q211.** `httpx.AsyncClient` (non-blocking)
-- **Q212.** retry: timeouts/503/connection errors · don't retry: 400/401/403/404
-- **Q213.** a temporary link to download (or upload) a private file
-- **Q214.** publishing and consuming events between services, decoupled
-- **Q215.** env vars are strings, so convert to an int
-- **Q216.** code or git; use env vars / a secret store
-</details>
-
----
----
-
-# 📅 Day 26: Team workflow: git, pre-commit, Docker, CI
-
-### T139. Git workflow
-```bash
-git checkout development && git pull
-git checkout -b ay-BJS-12345-short-description     # 🏢 your branch style: initials-ticket-desc
-# ...work...
-git add -p && git commit -m "Add DriverNotes model and create endpoint"
-git push -u origin ay-BJS-12345-short-description
-# open a PR in Bitbucket → review → merge
-```
-🏢 Commit messages in the repo are plain-English imperatives: *"Fail fast on master Orders row-lock waits…"*, *"Allow null order_product_id on POST /qc/create/"*.
-
-🟩 **MERN way:** git is identical, whatever the stack: the same branches, PRs and commit messages.
-
-### T140. pre-commit, flake8, isort, mypy
-🏢 `.pre-commit-config.yaml` runs `make lint` before each commit, which runs:
-- `isort -c`: import order
-- `flake8`: style/bugs (max line length **90**; E711 `== None`, E712 `== False`…)
-- `mypy --ignore-missing-imports`: type hints (Day 9)
-```bash
-poetry run pre-commit install     # once
-make lint                         # run manually
-make format_code                  # isort fixes imports
-```
-
-🟩 **MERN way:** **husky** + **lint-staged** run **ESLint** + **Prettier** (+ `tsc --noEmit`) before each commit ≈ pre-commit running flake8 + isort + mypy.
-
-### T141. Docker & docker-compose
-🧠 **Docker** packages the app + its dependencies into an image; **compose** runs several containers (app, MySQL, Redis) together.
-```bash
-./start.sh                                        # 🏢 copies env + docker-compose up --build -d
-docker compose -f docker/local/docker-compose.yml ps
-docker compose logs -f
-```
-🟨 Same as for a Node app: `Dockerfile` + `docker-compose.yml`.
-
-🟩 **MERN way**
-```yaml
-# docker-compose.yml (MERN)
-services:
-  api:   { build: ., ports: ["5000:5000"], env_file: .env }
-  mongo: { image: mongo:7, ports: ["27017:27017"] }
-  redis: { image: redis:7 }
-```
-dms-backend's compose has the same shape, with MySQL instead of Mongo.
-
-### T142. CI: Bitbucket Pipelines
-🏢 `bitbucket-pipelines.yml` steps: **Sonar Scan** (code quality) → **Build** → **Build Image Push**/tags.
-- A red pipeline = fix it before merging.
-- Read the failing step's log bottom-up, just like a traceback.
-
-🟩 **MERN way:** GitHub Actions / Bitbucket Pipelines running `npm ci && npm run lint && npm test && docker build`. The same idea: lint → test → build → push.
-
-### T143. PR checklist before you ask for a review
-- [ ] Branch is up to date with `development`
-- [ ] `make lint` is clean
-- [ ] Tests added/updated, and `pytest` passes
-- [ ] Migration included and reviewed (if models changed)
-- [ ] `@check_permission` + `client_id` filtering on new endpoints (T123)
-- [ ] No secrets, no debug `print()`s
-- [ ] The PR description explains the **why** and how to test it
-
-🟩 **MERN way:** the same checklist with MERN tools: `npm run lint` clean · Jest/Supertest passing · migration script (if needed) · auth + permission middleware · no secrets in `.env.example` · a clear PR description.
-
-## 📝 Quiz: Day 26 (Q217–Q224)
-**Q217.** What's the branch naming style used in your dms-backend branches?
-**Q218.** What runs automatically before each commit?
-**Q219.** What's the max line length flake8 allows in dms-backend?
-**Q220.** What does `isort` check?
-**Q221.** What does `./start.sh` do?
-**Q222.** Name the Bitbucket pipeline steps.
-**Q223.** The pipeline is red. What do you do first?
-**Q224.** List 5 things to check before opening a PR.
-
-<details><summary>▶ Answers</summary>
-
-- **Q217.** `ay-BJS-<ticket>-<description>`
-- **Q218.** pre-commit → `make lint` (isort, flake8, mypy)
-- **Q219.** 90
-- **Q220.** import ordering
-- **Q221.** copies the local env file and starts docker-compose (build, detached)
-- **Q222.** Sonar Scan, Build (no push), Build Image Push, tag builds
-- **Q223.** open the failing step's log and read it bottom-up
-- **Q224.** any 5 from T143
-</details>
-
----
----
-
-# 📚 Resources & weekly habits
-
-| Topic | Link | Use with |
+### class + __init__ + self (= JS class + constructor + this)
+| Python | JS | Note |
 |---|---|---|
-| Python | https://docs.python.org/3/tutorial/ | Days 1–12 |
-| FastAPI | https://fastapi.tiangolo.com/tutorial/ | Days 14–15 |
-| Pydantic v2 | https://docs.pydantic.dev/latest/ | Day 16 |
-| SQL practice | https://sqlbolt.com | Days 17–18 |
-| SQLAlchemy 2.0 | https://docs.sqlalchemy.org/en/20/tutorial/ | Days 19–20 |
-| Alembic | https://alembic.sqlalchemy.org/en/latest/tutorial.html | Day 21 |
-| Celery | https://docs.celeryq.dev/en/stable/getting-started/ | Day 23 |
-| Redis | https://redis.io/docs/latest/develop/ | Day 23 |
-| pytest | https://docs.pytest.org/en/stable/getting-started.html | Day 24 |
+| `class Order:` | `class Order {` | blueprint; CapitalCase name |
+| `def __init__(self, order_id, customer):` | `constructor(orderId, customer) {` | runs when an object is made |
+| `self.customer = customer` | `this.customer = customer` | `self` = this object |
+| `self` written as 1st param of EVERY method | `this` is automatic | ⚠️ forget it → `TypeError: takes 0 positional arguments but 1 was given` |
+| `o = Order(101, "Ravi")` | `new Order(101, "Ravi")` | ⚠️ NO `new` in Python |
+| `o.customer` | `o.customer` | dot access on objects (dicts use `["key"]`) |
+| class = blueprint, object = one thing built from it | same | "order form" vs "Ravi's order #101" |
+| SQLAlchemy model class (dms-backend) | Mongoose model | every DB table is a class |
+| `print(amit)` → `<__main__.Driver object at 0x…>` | `console.log` shows `Driver { name: … }` | Python doesn't know how to show it; use `amit.van` (or `__repr__` later) |
 
-**Weekly habits**
-1. Read one teammate's dms-backend PR every week and understand every line.
-2. Use `http://localhost:8000/docs` (Swagger) as your playground.
-3. Add any new JS → Python mapping you discover to this file.
-4. Ask Claude to explain a dms-backend file "like I'm a React developer", or to quiz you by Q-number.
-
----
----
-
-# 🏗️ Final Project: build a real feature in dms-backend
-**Unlocks after Days 1–26 are ✅.** You write the code; Claude guides and reviews.
-
-**Feature: Driver Notes**, so dispatchers can add notes to a driver ("prefers mornings", "van has a tail-lift").
-
-| Step | What you build | Uses |
+### Methods (= JS class methods)
+| Python | JS | Note |
 |---|---|---|
-| 1 | Branch `ay-BJS-xxxx-driver-notes` | T139 |
-| 2 | Model `DriverNotes` with `TimestampMixin` + soft delete | T107–T109 |
-| 3 | Alembic migration, reviewed + `upgrade head` | T115–T118 |
-| 4 | Schemas: `DriverNoteCreate`, `DriverNoteUpdate`, `DriverNoteResponse` | T91–T96 |
-| 5 | Routes: `POST /drivers/{id}/notes`, `GET /drivers/{id}/notes` (paginated), `PUT /notes/{id}`, `DELETE /notes/{id}` (soft) | T81–T90 |
-| 6 | `@check_permission` + `client_id` filtering | T122–T123 |
-| 7 | Cache the GET list in Redis (5 min) + invalidate on changes | T124–T125 |
-| 8 | Celery task: notify the depot manager when a note is marked urgent | T126 |
-| 9 | Tests: create, list, 404, permission denied | T129–T133 |
-| 10 | `make lint` clean → PR with a description | T140–T143 |
+| `def total(self):` inside class | `total() {` inside class | method = function inside a class |
+| `return self.qty * self.price` | `return this.qty * this.price` | ⚠️ always `self.` to reach the object's data |
+| `def add_items(self, n):` | `addItems(n) {` | `self` first, then your params |
+| `self.qty += n` | `this.qty += n` | changes THIS object only |
+| `o.total()` | `o.total()` | ⚠️ call with `()`, you DON'T pass self |
+| `o.total` (no `()`) | `o.total` | gives the method itself, not the result |
+| Mongoose: `schema.methods.total = function(){}` | same | |
+| `Driver.info()` ❌ / `amit.info()` ✅ | same | call methods on an OBJECT, not the class |
+| code indented under `class` = part of the class | inside `{ }` | normal code goes at the left edge, after 2 blank lines |
 
-🎯 **Done when:** the PR checklist (T143) is fully ticked and the tests pass.
+### Class vs instance attributes (= JS static vs this)
+| Python | JS | Note |
+|---|---|---|
+| `company = "BJS"` directly under `class` | `static company = "BJS"` | CLASS attribute, SHARED by all objects |
+| `self.qty = qty` inside `__init__` | `this.qty = qty` | INSTANCE attribute, one per object |
+| `Order.company` / `o.company` | `Order.company` (`o.company` ❌) | ⚠️ Python lets objects READ class attrs too |
+| `items = []` as class attribute ❌ | `static items = []` | ⚠️ ONE list shared by every object (like the `def f(x=[])` trap) |
+| `self.items = []` in `__init__` ✅ | `this.items = []` | each object gets its own list |
+| `__tablename__ = "Orders"`, `id = Column(...)` | Mongoose schema | dms-backend models = class attributes |
+
+### Inheritance + super() (= JS extends + super)
+| Python | JS | Note |
+|---|---|---|
+| `class Delivery(Job):` | `class Delivery extends Job {` | ⚠️ parent in BRACKETS, no `extends` |
+| child gets all parent methods for free | same | "Delivery IS A Job" |
+| `super().__init__(job_id)` | `super(jobId)` | ⚠️ Python: `super().__init__(…)` with `()` after super |
+| `super().describe()` | `super.describe()` | call the parent's version |
+| same method name in child = override | same | child's version wins |
+| `isinstance(d, Job)` → True | `d instanceof Job` | |
+| `class OrderNotFound(Exception):` (Day 5!) | `extends Error` | you already used inheritance |
+| child `__init__` = `super().__init__(…)` + `self.newthing = newthing` | `super(…)` + `this.newthing = …` | parent saves its stuff, child saves the NEW stuff |
+
+### Multiple inheritance + mixins (= Mongoose plugins / timestamps)
+| Python | JS | Note |
+|---|---|---|
+| `class A(B, C):` | ❌ `extends` only ONE parent | Python allows MANY parents |
+| mixin = small class that only adds a few fields/methods | Mongoose plugin | "sticker" you add to a class |
+| `class TimestampMixin(...)`: `created_at`, `updated_at`, `created_by` | `{ timestamps: true }` | dms-backend: every table gets these for free |
+| `class EscalationReasons(TimestampMixin, Module):` | `schema.plugin(...)` | real dms-backend model |
+| `__abstract__ = True` | ❌ | "no table of its own, just for sharing" (SQLAlchemy) |
+
+### Dunder (magic) methods (= JS toString / toJSON)
+| Python | JS | Note |
+|---|---|---|
+| dunder = `__x__` (double underscore) | ❌ | Python calls them FOR you |
+| `def __repr__(self): return f"Order({self.oid})"` | `toString()` / `console.log` shows fields | fixes `<__main__.Order object at 0x…>` |
+| `def __str__(self):` | `toString()` | nice text for `print()` (falls back to `__repr__`) |
+| `def __eq__(self, other): return self.oid == other.oid` | ❌ `==` can't be customised | what `==` means for your objects |
+| `def __len__(self):` | ❌ (`.length` is just a property) | what `len(o)` returns |
+| `__init__` is a dunder too | `constructor` | |
+| `print(o)` → `__repr__`, `o == p` → `__eq__`, `len(o)` → `__len__` | | Python secretly calls these |
+
+### @property / @classmethod / @staticmethod (= JS get / static)
+| Python | JS | Note |
+|---|---|---|
+| `@property` + `def gross(self):` | `get gross() {` | ⚠️ use as `o.gross` with NO `()` |
+| `@classmethod` + `def from_dict(cls, d): return cls(d["net"])` | `static fromObject(d) { return new Order(d.net) }` | `cls` = the class; "another way to build an object" |
+| `@staticmethod` + `def is_valid(pc):` | `static isValid(pc) {` | no `self`, no `cls`; just a helper living in the class |
+| `Order.from_dict({...})` / `Order.is_valid("…")` | `Order.fromObject(...)` | called on the CLASS |
+| `@something` above a def = decorator | (TS decorators) | more on Day 10 |
+| Mongoose virtual | `schema.virtual("gross").get(...)` | ≈ `@property` |
+
+### Day 8 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `__repr__` (r-e-p-r) | `toString()` | spelling! short for "representation" |
+| `self.jobs = []` INSIDE `__init__` | `this.jobs = []` in constructor | each driver gets its own list (not a class attr) |
+| `len(self.jobs) >= 3` inside `@property` | `get isBusy() { return this.jobs.length >= 3 }` | property = calculated live |
+
+## 📌 Day 9
+
+### Basic type hints (= TypeScript types)
+| Python | JS/TS | Note |
+|---|---|---|
+| `order_id: int = 101` | `let orderId: number = 101` | |
+| `customer: str = "Ravi"` | `let customer: string = "Ravi"` | |
+| `int` / `float` | `number` | Python has 2 number types |
+| `str` / `bool` | `string` / `boolean` | |
+| `def fee(total: float) -> int:` | `function fee(total: number): number` | `->` = return type |
+| `def f(express: bool = False)` | `(express: boolean = false)` | hint + default |
+| `-> None` | `: void` | returns nothing |
+| wrong type → plain Python does NOT complain ⚠️ | TS: compile error | hints are notes for editor / mypy |
+| FastAPI / Pydantic DO check them at runtime ✅ | (TS can't at runtime, needs zod) | that's why dms-backend uses hints everywhere |
+
+### Optional / Union / | (= TS string | null)
+| Python | JS/TS | Note |
+|---|---|---|
+| `driver: str \| None = None` | `let driver: string \| null = null` | modern way (Python 3.10+) ✅ |
+| `Optional[str]` | `string \| null` | same meaning, older style (`from typing import Optional`) |
+| `Union[int, float]` / `int \| float` | `number` | one OR the other |
+| `Optional[str]` = "CAN be None" | — | ⚠️ does NOT make the param optional |
+| `= None` default makes it optional to pass | `driver?: string` | the DEFAULT does that |
+| `Optional[X]` all over dms-backend | `?:` / `\| null` | e.g. `driver_id: Optional[int] = None` |
+| `notes: str \| None = None` / `notes: Optional[str] = None` | `notes?: string \| null` | both ways, same meaning |
+
+### Collection types (= TS number[], Record, tuple)
+| Python | JS/TS | Note |
+|---|---|---|
+| `ids: list[int] = [1, 2]` | `ids: number[]` | list of ints |
+| `List[int]` (from typing) | same | older style, same meaning |
+| `order: dict[str, int]` | `Record<string, number>` | `[key type, value type]` |
+| `point: tuple[float, float]` | `[number, number]` | exactly 2 floats |
+| `tuple[int, ...]` | `number[]` (readonly) | any length tuple |
+| `tags: set[str]` | `Set<string>` | |
+| ⚠️ square brackets `list[int]` | angle brackets `Set<string>` / `number[]` | |
+| `customer_ids: Optional[List[int]] = Depends(...)` | `customerIds?: number[]` | real dms-backend line |
+| `stops: list[str]` / `prices: dict[str, int]` / `location: tuple[float, float]` | `string[]` / `Record<string, number>` / `[number, number]` | T57 answer |
+
+### Any / Callable / type alias (= TS any / function type / type X =)
+| Python | JS/TS | Note |
+|---|---|---|
+| `data: Any` | `data: any` | anything goes, turns checking OFF, use rarely |
+| `handler: Callable[[int], str]` | `handler: (n: number) => string` | a FUNCTION: `[[inputs], output]` |
+| `Callable[[], None]` | `() => void` | no inputs, returns nothing |
+| `OrderDict = dict[str, Any]` | `type OrderDict = Record<string, any>` | alias = short nickname for a long type |
+| `def f(o: OrderDict):` | `function f(o: OrderDict)` | use the alias like a normal type |
+| `def check_permission(...) -> Callable:` | `(): Function` | dms-backend: returns a decorator (Day 10) |
+| `qty > 10` → `bool`, so `Callable[[int], bool]` | `(q: number) => boolean` | run it in your head to find the output type |
+
+### How FastAPI uses hints (= Express + zod, but automatic)
+| Python | JS | Note |
+|---|---|---|
+| `def retrieve_order(order_id: int):` | `z.coerce.number().int().parse(req.params.orderId)` | FastAPI validates from the hint alone ✨ |
+| `/orders/abc` → **422** automatically | zod throws → YOU send 400/422 | no extra code in FastAPI |
+| `?page=2` → `"2"` converted to int `2` | `Number(req.query.page)` by hand | auto conversion |
+| `search: Optional[str] = None` | `req.query.search` (may be undefined) | optional query param |
+| `page: int = 1` | `Number(req.query.page) \|\| 1` | default value |
+| hints → Swagger docs at `/docs` | swagger-jsdoc by hand | free API docs |
+
+### Day 9 quiz gotchas
+| Python | JS/TS | Note |
+|---|---|---|
+| `x: int = "hello"` → runs fine, NO error | TS: compile error, but JS runs | ⚠️ plain Python ignores hints |
+| `def calculate_total(qty: int, unit_price: float, coupon: str \| None = None, express: bool = False) -> float:` | `(qty: number, unitPrice: number, coupon: string \| null = null, express = false): number` | full example |
+| `?active=false` → FastAPI gives `False` | Express: `"false"` string = truthy 😱 | FastAPI converts bools too |
+
+## 📌 Day 10
+
+### Functions are values (= JS first-class functions)
+| Python | JS | Note |
+|---|---|---|
+| `yell = shout` | `const yell = shout` | no `()` = the function itself, not a call |
+| `yell("hi")` → `"HI"` | `yell("hi")` | same function, new name |
+| `shout` vs `shout()` | same | box vs open-the-box-and-run |
+| `def apply(fn, value): return fn(value)` | `const apply = (fn, v) => fn(v)` | pass a function IN |
+| `sorted(x, key=len)` | `arr.sort(...)` / `arr.map(fn)` | you've done this already (Day 3) |
+| `def outer(): def inner(): …; return inner` | `function outer() { return function inner(){} }` | a function can RETURN a function (needed for decorators) |
+| `router.get("/x")(handler)` behind `@router.get` | `router.get("/x", handler)` | Express passes handlers as values too |
+| `double(5)` → `10` (n * 2, not n * n) | same | read the body! |
+
+### Closures (= JS closures)
+| Python | JS | Note |
+|---|---|---|
+| `def make_fee(amount):` + inner `def fee(order): return amount` | `const makeFee = amount => order => amount` | inner function REMEMBERS `amount` 🎒 |
+| `return fee` (no `()`) | `return fee` | hand back the function |
+| `express_fee = make_fee(150)` | `const expressFee = makeFee(150)` | a new function with 150 packed inside |
+| `express_fee({...})` → 150 | same | remembers even after `make_fee` finished |
+| closure = function + the backpack of outer variables it remembers | same | basis of decorators |
+| React `useCallback(() => setQty(qty+1))` | same | closures in React |
+| `make_machine("mango")()` → "mango ice cream" | `makeMachine("mango")()` | closure = machine that remembers its setting 🏷️ |
+
+### Writing a decorator (= JS higher-order function / React HOC)
+| Python | JS | Note |
+|---|---|---|
+| decorator = takes a function, returns a WRAPPED function | `const timer = fn => (...args) => {…}` | gift-wrap 🎁 around your function |
+| `def wrapper(*args, **kwargs):` | `(...args) =>` | accept ANY arguments |
+| `result = fn(*args, **kwargs)` | `const result = fn(...args)` | call the original inside |
+| `return result` | `return result` | ⚠️ forget it → decorated function returns None |
+| `return wrapper` (no `()`) | `return wrapper` | |
+| `@timer` above `def load():` | `const load = timer(loadRaw)` | `@timer` = shortcut for `load = timer(load)` |
+| `fn.__name__` | `fn.name` | the function's name |
+| React `withAuth(Component)` / Express middleware | same idea | extra work BEFORE/AFTER the real thing |
+
+### functools.wraps (= copying fn.name by hand in JS)
+| Python | JS | Note |
+|---|---|---|
+| `import functools` | ❌ | |
+| `@functools.wraps(fn)` above `def wrapper(...)` | `Object.defineProperty(wrapper, "name", {value: fn.name})` | copies the name tag 🏷️ from the gift onto the wrapping paper |
+| without it: `hello.__name__` → `"wrapper"` ❌ | `wrapped.name` → `"wrapper"` | |
+| with it: `hello.__name__` → `"hello"` ✅ | | keeps name, docstring, signature |
+| ⚠️ FastAPI reads the function's params → without `@wraps` routes BREAK | Express doesn't care | dms-backend ALWAYS uses it |
+
+### ⭐ Decorator + functools.wraps (SIMPLE version, important!)
+```python
+import functools
+
+def log(fn):
+    @functools.wraps(fn)      # keep real name
+    def wrapper():
+        print("⏰ start")      # before
+        fn()                  # real function
+        print("✅ end")        # after
+    return wrapper
+
+@log
+def make_tea():
+    print("☕ tea")
+
+make_tea()     # ⏰ start → ☕ tea → ✅ end
+```
+| Python | JS | Note |
+|---|---|---|
+| decorator = add steps BEFORE + AFTER a function 🎀 | `const log = fn => () => { …; fn(); … }` | function itself not changed |
+| `@log` above `def make_tea` | `makeTea = log(makeTea)` | `@log` = shortcut for this |
+| `@log` runs ONCE when Python reads it | | gives back `wrapper` → now `make_tea` IS `wrapper` |
+| calling `make_tea()` → runs `wrapper` → wrapper calls real `make_tea` | same | |
+| without wraps: `make_tea.__name__` → `"wrapper"` 😩 | `fn.name` → `"wrapper"` | every decorated function called "wrapper" |
+| `@functools.wraps(fn)` ABOVE `def wrapper` | ❌ not needed in JS | keeps real name 🏷️ → `"make_tea"` ✅ |
+| use case: FastAPI reads name + params (`order_id: int`) | Express doesn't read params | no wraps → route / validation / `/docs` break 💥 |
+| use case: logs + `help()` show the right function | | |
+
+### Decorators with arguments: check_permission (= Express middleware factory)
+| Python | JS | Note |
+|---|---|---|
+| `@check_permission("dms.order.view.read")` | `checkPermission("dms.order.view.read")` middleware | decorator that takes a SETTING |
+| 3 layers: `check_permission(perm)` → `decorator(func)` → `wrapper(*args)` | `perm => (req, res, next) => {}` | setting → function → each call |
+| layer 1 remembers the permission (closure 🏷️) | same | like `make_machine("mango")` |
+| no permission → 403 | `res.status(403)` | |
+| `@router.get` on TOP, `@check_permission` below | `router.get(path, checkPermission(...), handler)` | ⚠️ decorators apply BOTTOM-UP |
+| route must have `request: Request` param | `req` always there | ⚠️ else 400 "Request object is missing" |
+
+### Day 10 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `yell = shout` (function) vs `yell = shout()` (result) | same | brackets = RUN |
+| `@timer` = `f = timer(f)` | `f = timer(f)` | the whole secret of `@` |
+| wrapper forgets `return fn(...)` → caller gets `None` | forgets return → `undefined` | ⚠️ FastAPI route returns null |
+| `print(f"Calling {fn.__name__} with {args}")` | `` console.log(`Calling ${fn.name} with ${args}`) `` | `args` is a tuple → `(2, 3)` |
+
+## 📌 Day 11
+
+### Iterables + iterators (= JS Symbol.iterator)
+| Python | JS | Note |
+|---|---|---|
+| iterable = anything `for` can walk over (list, dict, str, file, range) | anything `for…of` can walk | |
+| `it = iter([1, 2])` | `const it = arr[Symbol.iterator]()` | iterator = a "pointer" that remembers where it is 👆 |
+| `next(it)` → `1` | `it.next()` → `{ value: 1, done: false }` | Python gives the value directly |
+| end → `StopIteration` error | `{ value: undefined, done: true }` | ⚠️ Python RAISES at the end |
+| `for x in lst:` does `iter()` + `next()` for you, stops at StopIteration | same for `for…of` | you rarely call them yourself |
+| iterator is used up after one pass | same | can't rewind |
+
+### Generators `yield` (= JS function* / yield)
+| Python | JS | Note |
+|---|---|---|
+| `def f(): yield 1; yield 2` | `function* f() { yield 1; yield 2 }` | Python: no `*`, the `yield` alone makes it a generator |
+| `g = f()` → runs NOTHING yet | `const g = f()` | lazy 😴: work starts at the first `next()` |
+| `next(g)` → `1` (pauses at yield) | `g.next()` → `{ value: 1, done: false }` | it continues from where it paused |
+| `for x in f():` | `for (const x of f())` | the usual way to use one |
+| `(o["qty"] for o in orders)` | no short form (use `function*`) | `( )` = generator, `[ ]` = list ⚠️ |
+| `sum(o["qty"] for o in orders)` | `orders.reduce((s,o)=>s+o.qty,0)` | one item in memory at a time 🧠 |
+| a generator is used up after one loop | same | loop again → nothing comes out ⚠️ |
+| `yield` = pause + give | `return` = stop for good | |
+
+### get_db() = real generator in dms-backend (= Mongo session try/finally)
+| Python | JS | Note |
+|---|---|---|
+| `db = SessionLocal()` | `const session = await mongoose.startSession()` | 1️⃣ setup: open DB session |
+| `yield db` | (use session in route) | 2️⃣ hand db to route, PAUSE while route runs ⏸️ |
+| `finally: db.close()` | `finally { session.endSession() }` | 3️⃣ cleanup ALWAYS runs, even on error |
+| `db: Session = Depends(get_db)` | middleware / pass session manually | FastAPI calls `next()` for you |
+| pattern: setup → yield → cleanup | try → use → finally | 🏨 hotel key: take, use, return |
+| `squares = (x*x for x in range(5))` | — | Q: `[ ]` → `( )` = generator |
+
+### Context managers `with` (= JS try/finally)
+| Python | JS | Note |
+|---|---|---|
+| `with open("a.txt") as f:` | `const fh = await fs.open("a.txt")` | 1️⃣ setup (open) |
+| `    data = f.read()` | `try { await fh.readFile("utf8") }` | 2️⃣ use inside the indented block |
+| (auto close at end of block) | `finally { await fh.close() }` | 3️⃣ cleanup ALWAYS, even on error 🚪 |
+| `with` = try/finally in ONE keyword | JS needs try/finally by hand (new: `using`) | 🚿 automatic tap |
+| uses: files, DB session, transaction, lock | same jobs | |
+| `as f` = name for the thing you got | `const fh =` | `as` is optional |
+| `with open("a") as a, open("b") as b:` | two try/finally | many in one line |
+| `with open("drivers.txt") as f: print(f.read())` | try/finally | Q: try/finally → `with` |
+
+### Own `with` via @contextmanager (= JS try/finally helper fn)
+| Python | JS | Note |
+|---|---|---|
+| `from contextlib import contextmanager` | — | built-in helper |
+| `@contextmanager` + `def f(): setup; yield; cleanup` | `async function withX(fn) { setup; try { await fn() } finally { cleanup } }` | code before yield = setup, after = cleanup |
+| `with timer("load"):` | `await withTimer("load", () => ...)` | the with-block runs AT the `yield` ⏸️ |
+| `yield value` → `with f() as v:` | pass value to callback | `as` gets the yielded value |
+| use `try: yield / finally:` | finally | ⚠️ without try/finally, cleanup SKIPPED on error |
+| `@asynccontextmanager async def lifespan(app)` (app/main.py) | `mongoose.connect` + `process.on("SIGTERM")` | start Redis/DB → yield (app runs) → shut down |
+| `with tag(): print("hello")` → `<b>` / `hello` / `</b>` | wrap callback | Q: before yield → block → after yield (each print = new line) |
+
+### Day 11 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `next()` past the end → raises `StopIteration` | `{ done: true }` (no error) | Q97: inside `for` it just stops quietly |
+| `return` = end function for good; `yield` = pause + give one value, continue on next `next()` | same in `function*` | Q98: 🫓 chef leaves vs chef waits |
+| `[x for x in rows]` = list, ALL in memory now; `(x for x in rows)` = generator, one at a time (lazy) | `rows.map()` = full array; lazy = `function*` | Q99: `( )` for millions of rows 🧠 |
+| `get_db`: before yield = open db (`SessionLocal()`), yield = route runs, after = `db.close()` | startSession → use → endSession | Q100: 🔑 → 🛏️ → 🚪 |
+| `try: yield db / finally: db.close()` → db closes even if route crashes | `finally { endSession() }` | Q101: no leaked connections 🚰 |
+| `with` guarantees setup before + cleanup after, even on error | try/finally by hand | Q102: 🚿 automatic tap |
+| `def batches(items, size): for i in range(0, len(items), size): yield items[i:i+size]` | `function*` + `slice(i, i+size)` | Q103: slice past the end is safe → `[5]` |
+
+## 📌 Day 12
+
+### async / await (= JS async/await)
+| Python | JS | Note |
+|---|---|---|
+| `import asyncio` | built-in event loop | Python needs `asyncio` |
+| `async def fetch(did):` | `async function fetch(id)` | Python calls it a "coroutine" |
+| `await asyncio.sleep(1)` | `await new Promise(r => setTimeout(r, 1000))` | wait WITHOUT blocking others ☕ |
+| `asyncio.run(fetch(1))` | just call it / top-level await | start async from normal code |
+| `fetch(1)` without await → does NOT run ⚠️ | `fetch(1)` → runs, returns Promise | Python: coroutine object + warning "never awaited" |
+| `await asyncio.gather(a(), b())` | `await Promise.all([a(), b()])` | run many at the same time ⚡ |
+| `time.sleep(1)` inside async ❌ | blocking loop | blocks EVERYONE, use `asyncio.sleep` |
+| `async def` route in FastAPI | async Express handler | FastAPI awaits it for you |
+| `x = get_order()` → `<coroutine object ...>` | Promise | Q: fix → `x = await get_order()` inside async def |
+
+### asyncio.gather (= JS Promise.all)
+| Python | JS | Note |
+|---|---|---|
+| `a, b = await asyncio.gather(f(1), f(2))` | `const [a, b] = await Promise.all([f(1), f(2)])` | run together, results in SAME order 📦 |
+| total time = slowest one | same | 1s + 1s → 1s ⚡ |
+| one fails → gather raises ❌ | `Promise.all` rejects | |
+| `gather(..., return_exceptions=True)` | `Promise.allSettled` | errors come back in the list instead of raising |
+| `gather(f(1), f(2))` (no list, no `*`) | `Promise.all([ ])` (array!) | ⚠️ Python: pass them as separate args |
+| `app/resources.py`: `gather(connect_redis(), start_database(), dms_cache())` | `Promise.all([redis, mongo, cache])` | startup all at once 🚀 |
+| `gather(load_orders(), load_drivers(), load_vans())` each 2s → ~2s total | `await Promise.all([loadOrders(), loadDrivers(), loadVans()])` | Q: time = slowest, not sum |
+
+### def vs async def in FastAPI ⚠️ (= Express: everything must be non-blocking)
+| Python | JS | Note |
+|---|---|---|
+| `def route():` → runs in a **thread pool** 👥 | (no thread pool for your code) | blocking stuff is OK here (sync SQLAlchemy, `requests`) |
+| `async def route():` → runs on the **event loop** 🔁 | every Express handler | must ONLY `await` non-blocking things |
+| `time.sleep` / sync `db.query` / `requests.get` inside `async def` ❌ | `while(true)` / heavy CPU loop | 🥶 FREEZES the whole server for everyone |
+| `await asyncio.sleep`, `httpx.AsyncClient`, async Redis inside `async def` ✅ | `await` DB/HTTP | |
+| dms-backend: most routes = plain `def` + sync `Session` | — | safe default 👍 |
+| `check_permission` (def) + `check_permission_async` (async def) | — | two versions for two worlds |
+| 🤔 not sure? use `def` | — | wrong `async def` is worse than plain `def` |
+| `async def` + `time.sleep(5)` → everyone frozen 5s | blocking loop | Q: fix = plain `def` OR `await asyncio.sleep(5)` |
+
+### datetime & time zones (= JS Date / dayjs)
+| Python | JS | Note |
+|---|---|---|
+| `from datetime import datetime, date, timedelta, timezone` | `new Date()` built-in | Python: import first |
+| `datetime.now(timezone.utc)` ✅ | `new Date()` (UTC inside) | timezone-AWARE, has `+00:00` |
+| `datetime.now()` ❌ | — | "naive" = no timezone, a bug source ⚠️ |
+| `now + timedelta(days=1)` / `hours=2` | `dayjs().add(1, "day")` | add/subtract time ➕ |
+| `now.strftime("%d/%m/%Y %H:%M")` | `dayjs().format("DD/MM/YYYY HH:mm")` | datetime → text (**f** = format) |
+| `datetime.strptime("2026-11-24", "%Y-%m-%d")` | `dayjs("2026-11-24")` | text → datetime (**p** = parse) |
+| `now.isoformat()` → `"2026-12-07T15:01:04+00:00"` | `toISOString()` → `"...Z"` | API JSON format |
+| `(date2 - date1).days` → `18` | `dayjs(d2).diff(d1, "day")` | subtract dates → timedelta |
+| `now.astimezone(ZoneInfo("Europe/London"))` | `dayjs.tz(...)` | UK: winter +00:00, summer +01:00 🇬🇧 |
+| store UTC in DB, convert to UK only for display | same | 🌍 |
+| `TimestampMixin`: `datetime.now(timezone.utc).replace(microsecond=0)` | `{ timestamps: true }` | drop microseconds |
+| `datetime.now(timezone.utc) + timedelta(days=7)`; `datetime.strptime("25/12/2026", "%d/%m/%Y")` | `dayjs().add(7,"day")`; `dayjs(s, "DD/MM/YYYY")` | Q: format string must MATCH the text exactly |
+
+### Decimal for money 💰 (= JS decimal.js / pence as int)
+| Python | JS | Note |
+|---|---|---|
+| `0.1 + 0.2` → `0.30000000000000004` ❌ | same problem in JS | float = tiny rounding errors |
+| `from decimal import Decimal` | `import Decimal from "decimal.js"` | built into Python 🎁 |
+| `Decimal("0.1") + Decimal("0.2")` → `Decimal('0.3')` ✅ | `new Decimal("0.1").plus("0.2")` | Python uses normal `+ - * /` 😎 |
+| `Decimal(0.1)` ❌ → `0.1000000000000000055…` | same trap | ⚠️ ALWAYS create from a STRING |
+| `Decimal("12.50") * 3` → `37.50` / `+ 1` OK | — | Decimal with int ✅ |
+| `Decimal("1.5") + 1.5` → TypeError | — | ⚠️ Decimal + float NOT allowed |
+| `.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)` | `.toFixed(2)` | round money to pence |
+| or store pence as int: `1250` = £12.50 | same trick | Mongo: `Decimal128` |
+| SQLAlchemy `Numeric(10, 2)` → returns Decimal | Mongoose `Decimal128` | DB money columns |
+| `Decimal("19.99")` ✅; `Decimal(19.99)` sneaky bug; `Decimal("19.99") + 0.01` TypeError | — | Q: fix c → `+ Decimal("0.01")` |
+
+### enum (= TS enum / Mongoose enum)
+| Python | JS | Note |
+|---|---|---|
+| `from enum import Enum` | TS `enum` built in | Python: import |
+| `class PDAStatusEnum(str, Enum): ACTIVE = "Active"` | `enum PDAStatus { ACTIVE = "Active" }` | it's a CLASS in Python 🏷️ |
+| `PDAStatusEnum.ACTIVE.value` → `"Active"` | `PDAStatus.ACTIVE` | `.value` = the text |
+| `.name` → `"ACTIVE"` | — | the label |
+| `PDAStatusEnum("Fault")` → `.FAULT` | — | text → enum (lookup by value) |
+| `PDAStatusEnum("Broken")` → ValueError ❌ | — | not allowed = error |
+| `(str, Enum)` → `== "Active"` is True, JSON-friendly | string enum | ⚠️ without `str`, comparison with text is False |
+| `[x.value for x in PDAStatusEnum]` | `Object.values(PDAStatus)` | loop over all |
+| FastAPI field `status: PDAStatusEnum` → wrong value = 422 | Mongoose `enum: ["Active","Fault"]` | auto validation ✅ |
+| no typos: `"Actvie"` impossible | `"Active" \| "Fault"` union | |
+| `class OrderStatus(str, Enum):` one member per line; `OrderStatus("Delivered").name` → `"DELIVERED"` | — | Q: ⚠️ trailing comma `= "Pending",` → tuple `("Pending",)` in plain Enum |
+
+### logging (= JS winston / pino)
+| Python | JS | Note |
+|---|---|---|
+| `import logging` | `import winston` / `pino` | built into Python 🎁 |
+| `logger = logging.getLogger(__name__)` | `const logger = pino()` | `__name__` = file name → you see WHERE the log came from |
+| `logger.debug("…")` | `logger.debug()` | 🔍 dev details (hidden by default) |
+| `logger.info("Order %s created", oid)` | `logger.info(...)` | ℹ️ normal events, `%s` filled in lazily |
+| `logger.warning("…")` | `logger.warn()` | ⚠️ Python: `warning`, not `warn` |
+| `logger.error("…")` | `logger.error()` | ❌ |
+| `logger.exception("Failed")` inside `except` | `logger.error(err.stack)` | 💥 logs the FULL traceback automatically |
+| levels: DEBUG < INFO < WARNING < ERROR < CRITICAL | debug/info/warn/error/fatal | `level=INFO` hides DEBUG 🔇 |
+| `print()` ❌ in backend | `console.log` ❌ in prod | no time/level/file, can't filter |
+| `app/dependencies/logger.py`, `loguru`, `config/slack_logger.py` | morgan (HTTP logs) | dms-backend setup |
+| driver missing but app continues → `logger.warning`; full traceback in except → `logger.exception` (NOT `error`) | `logger.warn` / `logger.error(err.stack)` | Q: `exception` = ERROR level + traceback 📜 |
+
+### Day 12 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| `await asyncio.gather(a(), b())` | `await Promise.all([a(), b()])` | Q104: no `[ ]` in Python |
+| `f()` without await → coroutine object, body never runs (+ "never awaited" warning) | JS: runs, returns Promise | Q105: ⚠️ biggest JS→Python difference |
+| `time.sleep(5)` in `async def` → blocks event loop, ALL users frozen 5s | `while` busy loop in Node | Q106: use `await asyncio.sleep` or plain `def` |
+| dms-backend routes mostly `def` → thread pool, so sync `Session` / blocking calls are safe | — | Q107: 👥 many cashiers |
+| `datetime.now(timezone.utc)` ✅ aware `+00:00`; `datetime.now()` ❌ naive; `datetime.utcnow()` ❌ deprecated | `new Date()` | Q108: needs `from datetime import datetime, timezone` |
+| money → `Decimal("12.50")` from STRING; float has rounding errors (`0.1+0.2`) | decimal.js / pence int | Q109 |
+| `PDAStatusEnum.ACTIVE.value` → `"Active"`, `.name` → `"ACTIVE"` | `PDAStatus.ACTIVE` | Q110: value = text, name = label |
+| `logger.exception("msg")` inside except → full traceback | `logger.error(err.stack)` | Q111: spelling! exc-**e**-ption (not "expect") |
+| `dt.strftime("%Y-%m-%d")` → text; `datetime.strptime(s, "%Y-%m-%d")` → datetime | `format` / `dayjs(s)` | Q112: f=format, p=parse |
+| 3 × `sleep(1)` in `gather` → `[{id:1},{id:2},{id:3}]` in ~1.0s; start with `asyncio.run(main())` | `Promise.all` | Q113 ✅ |
+
+## 📌 Day 13
+
+### HTTP methods & status codes (= same as Express)
+| Python (FastAPI) | JS (Express) | Note |
+|---|---|---|
+| `@router.get("/orders/{id}")` | `router.get("/orders/:id")` | GET = read 📖 |
+| `@router.post("/orders/create", status_code=201)` | `res.status(201).json(...)` | POST = create / action ➕ |
+| `@router.put` / `@router.patch` | `router.put` / `router.patch` | PUT = replace all, PATCH = change part ✏️ |
+| `@router.delete` | `router.delete` | DELETE = remove 🗑️ |
+| 200 OK (default) | `res.json()` → 200 | success |
+| 201 Created | `res.status(201)` | after POST creates |
+| 400 Bad Request → `raise HTTPException(400, ...)` | `res.status(400)` | business rule broken (qty < 0) |
+| 401 Unauthorized | 401 | NOT logged in / bad token 🔑 |
+| 403 Forbidden | 403 | logged in, but NO permission 🚫 |
+| 404 Not Found | 404 | order doesn't exist |
+| 422 → FastAPI AUTO (Pydantic) | no auto, your validator sends 400/422 | wrong type / missing field |
+| 500 → uncaught exception | uncaught error | = a BUG 🐛 |
+| 2xx ✅ / 4xx client's fault 🙋 / 5xx server's fault 🖥️ | same | quick rule |
+| expired token 401 · admin page 403 · `"qty":"abc"` 422 · van created 201 | same | Q: 401 = who are you? 403 = not allowed |
+
+### Parts of a request (= req.params / req.query / req.headers / req.body)
+| Python (FastAPI) | JS (Express) | Note |
+|---|---|---|
+| path `/orders/{order_id}` → `def f(order_id: int)` | `req.params.id` → `"101"` STRING | 🏠 address; FastAPI converts to int ✨ |
+| query `?notify=true` → `def f(notify: bool = False)` | `req.query.notify` → `"true"` STRING | 📝 delivery instructions; not in path = query param |
+| header → `authorization: str = Header()` | `req.headers.authorization` | 🏷️ label on the box (token, content-type) |
+| body → `def f(data: NoteIn)` (Pydantic model) | `req.body` (needs `express.json()`) | 📦 contents (JSON) |
+| FastAPI decides by: in path? → path · Pydantic model? → body · else → query | you read each by hand | magic rule ✨ |
+| `"abc"` for `order_id: int` → 422 | `parseInt` → NaN (no error) | free validation |
+| React: `axios.post("/orders/101/notes?notify=true", {note}, {headers})` | same | the other side |
+| `GET /drivers/7/jobs?status=pending&page=2` → `def list_jobs(driver_id: int, status: str = "pending", page: int = 1)` | `req.params.driverId`, `req.query.status/page` | Q: no default on a query param = REQUIRED (missing → 422) |
+
+### REST design (= same rules as Express)
+| Python (FastAPI) | JS (Express) | Note |
+|---|---|---|
+| URL = NOUN, method = VERB | same | `GET /orders` ✅ not `GET /getOrders` ❌ |
+| `GET /orders` | `router.get("/orders")` | list all |
+| `GET /orders/{id}` | `router.get("/orders/:id")` | one |
+| `POST /orders` | `router.post("/orders")` | create |
+| `PUT/PATCH /orders/{id}` | `router.put("/orders/:id")` | update |
+| `DELETE /orders/{id}` | `router.delete("/orders/:id")` | remove |
+| plural: `/orders`, `/drivers` | same | collection = plural |
+| filter/page/search → query: `/orders?page=2&status=D` | same | NOT `/orders/page/2` |
+| nested: `/drivers/7/jobs` | same | jobs OF driver 7 |
+| dms-backend also has `/product/create`, `/getStaticData/all/`, `v0`/`v1` | — | 🏢 follow the style of the module you're in |
+| `GET /getAllVans` → `GET /vans`; `POST /deleteVan/12` → `DELETE /vans/12`; `/vans/colour/red/page/3` → `/vans?colour=red&page=3` | same | Q: REST fixes ✅ |
+
+### Run dms-backend locally (= npm install + npm run dev)
+| Python | JS | Note |
+|---|---|---|
+| `cd ~/Documents/BJS/PROJECTS/backend/dms-backend` | `cd project` | ✅ exists on my machine |
+| `poetry env use python3.12` | `nvm use 20` | 1️⃣ pick Python version + make venv |
+| `poetry install` | `npm install` | 2️⃣ install packages from pyproject.toml/poetry.lock |
+| `cp docker/local/example.env docker/local/.env` | `cp .env.example .env` | 3️⃣ config (MySQL, Redis…) ask team for values 🔐 |
+| `export $(grep -v '^#' docker/local/.env \| xargs -d '\n')` | `dotenv` loads it for you | Python: load env vars into the shell by hand |
+| `poetry run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000` | `npm run dev` (nodemon) | 4️⃣ start server |
+| `app.main:app` = file `app/main.py` : variable `app` | `node server.js` | module:variable |
+| `--reload` | nodemon | restart on save 🔄 |
+| http://localhost:8000/docs | add swagger-ui-express by hand | 🎁 Swagger UI FREE, try every API |
+| `alembic upgrade head` | `migrate-mongo up` | DB migrations (Day 21) |
+| startup error → MySQL/Redis not running or env var missing | same | read traceback BOTTOM-UP 👇 |
+| `uvicorn app.main:app` → file `app/main.py`, variable `app`; `--reload` = nodemon | `node server.js` / nodemon | Q: T80 |
+| ✅ I ran it! `GET /` → **401** = server WORKS, just no token (auth middleware) | Express auth middleware → 401 | 401 ≠ crash 🎉 |
+| `GET /favicon.ico` 401 | same | browser asks for tab icon automatically, ignore |
+| log `DB ROUTING ... db_type=SLAVE` | — | GET → read-replica DB (SLAVE); writes → MASTER. This is `logger.info` (T76) |
+| open `/docs` → 🔓 allowed without token → click **Authorize** (username + password from team / `USER_PASSWORD` env) | swagger-ui | `authorised_from_docs()` in `app/utils/security/swagger_utilities.py` |
+| ⚠️ local server → STAGING DB | — | careful with POST/PUT/DELETE, real shared data |
+
+### Day 13 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| logged in, not allowed → 403 Forbidden; not logged in → 401 Unauthorized | same | Q114: 401 = who? 403 = no! |
+| body fails Pydantic validation → 422 automatically | Express: manual 400/422 | Q115 |
+| `/orders/101?include=products` → path `101`, query `include=products` | `req.params.id` / `req.query.include` | Q116 |
+| token → header `Authorization: Bearer <token>` (never in URL, URLs get logged) | `req.headers.authorization` | Q117 |
+| `GET /getAllOrders` ❌ → `GET /orders` ✅ | same | Q118: verb is in the method, URL = plural noun |
+| `app.main:app` = module `app/main.py` : variable `app = FastAPI()` | `node server.js` | Q119 |
+| `--reload` = restart on file save (dev only, not production) | nodemon | Q120 |
+| interactive docs → `http://localhost:8000/docs` (Swagger) · `/redoc` = read-only version | swagger-ui-express | Q121 🎁 |
+
+## 📌 Day 14
+
+### The app & first route (= express() + app.get)
+| Python | JS | Note |
+|---|---|---|
+| `from fastapi import FastAPI` | `import express from "express"` | |
+| `app = FastAPI()` | `const app = express()` | 🏪 open the shop |
+| (JSON body parsing built in) | `app.use(express.json())` | FastAPI: nothing to add ✨ |
+| `@app.get("/health")` + `def health():` | `app.get("/health", (req, res) => ...)` | decorator above a normal function (Day 10!) |
+| `return {"status": "ok"}` → JSON auto | `res.json({ status: "ok" })` | just RETURN, no `res` 😎 |
+| return a list / dict → `application/json`, 200 | `res.json([...])` | |
+| unknown URL → 404 `{"detail": "Not Found"}` | Express default 404 HTML | auto |
+| wrong method (POST to a GET route) → 405 Method Not Allowed | 404 in Express | auto |
+| `uvicorn main:app --reload` | `app.listen(8000)` | server started OUTSIDE the code |
+| 🏢 `app/main.py`: `app = ModFastAPI(title="DMS-backend", ..., lifespan=lifespan)` | — | custom subclass of FastAPI (hides header login in /docs) |
+| test without server: `TestClient(app).get("/health")` | supertest | `fastapi.testclient` |
+| `@app.get("/version")` / `def version(): return {"version": "1.0"}`; `DELETE /version` → 405 | `app.get(...)` | Q: wrong method = 405 |
+
+### Path parameters (= req.params)
+| Python | JS | Note |
+|---|---|---|
+| `@app.get("/orders/{order_id}")` | `router.get("/orders/:orderId")` | `{ }` in Python, `:` in Express |
+| `def f(order_id: int):` | `Number(req.params.orderId)` | ⚠️ name MUST match `{order_id}` |
+| `/orders/101` → `101` as int ✨ | `"101"` string | auto-converted |
+| `/orders/abc` → 422 "Input should be a valid integer" | NaN, you check by hand | auto-validated |
+| `/orders/static` BEFORE `/orders/{order_id}` ✅ | same rule in Express | ⚠️ first match wins! |
+| wrong order → `/orders/static` = 422 (treats "static" as an id) | wrong handler runs | top-to-bottom like Express |
+| many: `/drivers/{driver_id}/jobs/{job_id}` | `/drivers/:d/jobs/:j` | |
+| `@app.get("/drivers/{driver_id}/jobs/{job_id}")` + `def job(driver_id: int, job_id: int)`; `/vans/{van_id}` before `/vans/available` → 422 → put `available` first | same | Q: specific before general |
+
+### Query parameters (= req.query)
+| Python | JS | Note |
+|---|---|---|
+| param NOT in path → query param | `req.query.x` | FastAPI's rule ✨ |
+| `page: int = 1` | `Number(req.query.page ?? 1)` | default = OPTIONAL |
+| `city: str` (no default) | — | REQUIRED → missing = 422 "Field required" ⚠️ |
+| `status: Optional[str] = None` | `req.query.status` (undefined) | optional, None if not sent |
+| `limit: int = Query(20, le=100)` | `Math.min(Number(limit), 100)` | default 20 + max 100 validation |
+| `?limit=500` → 422 "less than or equal to 100" | you clamp by hand | `le`=≤ `ge`=≥ `lt`=< `gt`=> |
+| `?page=two` → 422 | NaN | auto type check |
+| `/orders?page=2&status=D` → page=2 (int), status="D" | all strings | auto-converted |
+| 🏢 `pagination = Depends(XPagination())`, `x_filters = Depends(XFilter())` | pagination middleware | reusable query params in dms-backend |
+| `colour: str \| None = None, page: int = Query(1, ge=1), limit: int = Query(10, le=50)` | — | Q: ⚠️ missing comma between params → SyntaxError "Perhaps you forgot a comma?" |
+| `color: str = None` works but hint lies → write `str \| None = None` | — | honest type hint (Day 9) |
+| `page: int = 1` has no ≥1 rule → `Query(1, ge=1)` → `?page=0` = 422 | — | rule needs `Query()` |
+| function needs a body: `return {...}` | — | empty def = SyntaxError |
+
+### Swagger docs /docs (= swagger-jsdoc + swagger-ui-express, but FREE)
+| Python | JS | Note |
+|---|---|---|
+| `/docs` built automatically | write OpenAPI spec by hand 😩 | Swagger UI 🎁 |
+| `/redoc` | — | read-only pretty docs |
+| `/openapi.json` | swagger.json | raw spec (frontend codegen can use it) |
+| docs built from: path + type hints + defaults + docstring | JSDoc comments | your code IS the docs ✨ |
+| `@app.get("/vans", tags=["Vans"])` | `@swagger tags:` | groups routes in sections 📂 |
+| `summary="List vans"` | `summary:` | short title shown on the route |
+| `"""docstring"""` → description | `description:` | Day 4 docstrings pay off 🔗 |
+| `colour: str \| None = None` → `required: False` | — | Optional shown in docs |
+| `Query(10, le=50)` → `maximum: 50, default: 10` | — | rules shown in docs |
+| "Try it out" → Execute | Postman | test without Postman 🧪 |
+| `app.openapi()` → dict of the spec | — | what /docs reads |
+| docstring → description; `tags=["Orders"]` → "Orders" section | JSDoc | Q: T84 ✅ |
+
+### APIRouter + include_router (= express.Router() + app.use)
+| Python | JS | Note |
+|---|---|---|
+| `from fastapi import APIRouter` | `express.Router()` | mini-app for one topic 📁 |
+| `router = APIRouter(prefix="/orders", tags=["Orders"])` | `app.use("/orders", router)` | prefix set on the ROUTER in FastAPI |
+| `@router.get("/{order_id}")` → full URL `/orders/{order_id}` | `router.get("/:id")` | prefix + path |
+| `app.include_router(router)` | `app.use("/orders", ordersRouter)` | 🔌 plug it into the app |
+| `include_router(router, dependencies=[Depends(Revocations)])` | `app.use("/orders", authMiddleware, router)` | run a check on EVERY route of the router |
+| forgot `include_router` / forgot import → 404 | forgot `app.use` → 404 | ⚠️ route never registers |
+| 🏢 `app/services/order/routers/v0/__init__.py`: `router = APIRouter(prefix='/orders', tags=["Orders"])` | routes/orders.js | 1 router… |
+| 🏢 `v0/get.py`, `create.py`, `update.py` all do `from ...v0 import router` + `@router.get(...)` | split handlers | …many files add routes to it |
+| 🏢 `app/services/order/router.py` imports every file (`from ...v0 import get as orders_get`) | `require` each file | importing = registering ⚠️ |
+| 🏢 `app/main.py`: `for router in routers: app.include_router(router, dependencies=[Depends(Revocations)])` | loop of `app.use` | Revocations = revoked-token check on all routes 🔐 |
+| prefix `/vans` + `/{van_id}/fuel` → `/vans/7/fuel`; 404 → check file is IMPORTED (router.py) + router is in `include_router` | `app.use` + `require` | Q: T85 ✅ |
+
+### Day 14 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| just `return {...}` / list / Pydantic model → JSON | `res.json(data)` | Q122: no `res` object |
+| `/orders/abc` with `order_id: int` → 422 "Input should be a valid integer" | Express: NaN, no error | Q123 |
+| `page` not in `/{order_id}` → query param (optional, default 1) | `req.query.page` | Q124 |
+| required query → no default: `city: str` → missing = 422 "Field required" | check by hand | Q125 |
+| first match wins (top→bottom) → `/orders/{order_id}` first eats "static" → 422 | same in Express | Q126: specific before general |
+| prefix `/orders` + `/{order_id}` → `/orders/{order_id}` e.g. `/orders/101` | `app.use("/orders")` + `/:id` | Q127 |
+| route missing in /docs → forgot import in `router.py` (or `include_router`) | forgot `require`/`app.use` | Q128: import = register |
+| `APIRouter(prefix="/drivers")` + `@router.get("/{driver_id}")` + `def get_driver(driver_id: int, active: bool = True)` | — | Q129 ✅ `?active=false/no/0` → False, `maybe` → 422 |
+
+## 📌 Day 15
+
+### Request body (= req.body + Joi/Zod validation)
+| Python | JS | Note |
+|---|---|---|
+| `from pydantic import BaseModel` | Joi / Zod schema | 📋 the "form" shape |
+| `class NoteCreate(BaseModel): note: str; notify: bool = False` | `z.object({ note: z.string(), notify: z.boolean().default(false) })` | no default = required |
+| `def create_note(order_id: int, payload: NoteCreate)` | `req.params.orderId` + `req.body` | Pydantic type → read from JSON BODY |
+| `payload.note` (dot access) | `req.body.note` | it's an object, not a dict ⚠️ |
+| `status_code=201` on the decorator | `res.status(201)` | created ✅ |
+| missing `note` → 422 `loc: ['body','note']` "Field required" | manual check | `loc` tells WHERE the error is 📍 |
+| `{"note": 123}` → 422 "Input should be a valid string" | manual check | strict on int → str |
+| where does a value come from? `{}` in URL → path · Pydantic model → body · else → query | you choose by hand | FastAPI's 3-way rule ✨ |
+| no `express.json()` needed | `app.use(express.json())` | built in |
+| `class VanCreate(BaseModel):` fields ONE PER LINE, no commas (`number: str` / `capacity: int` / `electric: bool = False`); `{"number":"V12"}` → 422 `["body","capacity"]` | Zod object uses commas | Q: ⚠️ class fields ≠ function params |
+
+### Dependency injection: Depends (= Express middleware that sets req.user)
+| Python | JS | Note |
+|---|---|---|
+| `db: Session = Depends(get_db)` | Mongoose is global, no db param | "run get_db FIRST, give me the result" 🚚 |
+| `dms_user: DMSUserSchema = Depends(fetch_dms_user)` | `loadUser` middleware → `req.user` | per-PARAMETER + typed ✨ |
+| `Depends(get_db)` NOT `Depends(get_db())` | `loadUser` not `loadUser()` | ⚠️ pass the function, FastAPI calls it |
+| order: open db → check user → route → close db (yield cleanup) | middleware chain → handler | `get_db` yield = Day 11 🔗 |
+| dependency raises `HTTPException(401)` → route never runs | `return res.status(401)` in middleware | cleanup (finally) still runs ✅ |
+| dependency can have its own params (Header, Query, other Depends) | middleware reads req | deps can depend on deps 🔗 |
+| `app.dependency_overrides[get_user] = lambda: fake_user` | jest.mock | swap in tests (Day 24) 🧪 |
+| `include_router(router, dependencies=[Depends(Revocations)])` | `app.use(auth)` | run on ALL routes, result not needed |
+| 🏢 `fetch_dms_user`, `fetch_accessible_customer_ids`, `XPagination()`, `XFilter()` | middlewares | dms-backend's common deps |
+| `Depends(get_db())` ❌ → `Depends(get_db)` ✅; dep raises 401 → route body skipped, `finally: db.close()` still runs | — | Q: T87 ✅ |
+
+### Request & Response objects (= req / res)
+| Python | JS | Note |
+|---|---|---|
+| `from fastapi import Request, Response` | `(req, res)` | ask for them as params when you need them |
+| `request.headers.get("authorization")` | `req.headers.authorization` | headers are case-insensitive |
+| `request.state.permissions` | `req.user` / `res.locals` | 🎒 backpack: data middleware attached |
+| `request.url.path`, `request.method` | `req.path`, `req.method` | |
+| `response.status_code = 404` then `return {...}` | `res.status(404).json({...})` | change status WITHOUT raising |
+| `raise HTTPException(404, "...")` | `return res.status(404)...` | other way: `{"detail": ...}` shape |
+| `response.headers["X-Order"] = "101"` | `res.set("X-Order", "101")` | add a response header |
+| 🏢 `retrieve_order`: `response.status_code = status.HTTP_404_NOT_FOUND` + `return CustomResponseSchema(code=404, error="Order Not Found")` | `res.status(404).json({...})` | app/services/order/routers/v0/get.py:263 |
+| `status.HTTP_404_NOT_FOUND` | `404` | named constant, easier to read |
+| read middleware data → `request.state.user_id`; 400 without raise → `response.status_code = 400` + `return {"success": False, "error": "..."}` | `req.user`; `res.status(400).json()` | Q: T88 ✅ (needs `request: Request, response: Response` params) |
+
+### response_model & standard envelope (= pick fields by hand / toJSON transform)
+| Python | JS | Note |
+|---|---|---|
+| `@router.get("/x", response_model=DriverOut)` | `res.json({ id, name })` by hand | 🔍 airport scanner on the way OUT |
+| return a dict with `password_hash` → only schema fields sent ✅ | `toJSON transform: delete ret.password` | stops leaking secret columns 🔐 |
+| returned data missing a required field → `ResponseValidationError` → 500 | no check | bug in OUR code, not client's |
+| `/docs` shows the response shape from `response_model` | write by hand | free docs again 🎁 |
+| `status.HTTP_404_NOT_FOUND` | `404` | named constant |
+| 🏢 `CustomResponseSchema(message="", code=..., error="", error_traceback="", data=[])` | `res.json({ message, code, data, error })` | standard envelope React relies on 📨 |
+| 🏢 `HideDbErrorMixin` → SQL / DB error text replaced with "Database error. Reference: <ref>" | — | app/custom_response/custom_response_schema.py |
+| hide `password_hash` → `response_model=UserOut` (schema without it); bad request 422 (client) / bad response 500 (us) | toJSON transform | Q: T89 ✅ |
+
+### Middleware (= app.use((req, res, next) => ...))
+| Python | JS | Note |
+|---|---|---|
+| `@app.middleware("http")` + `async def mw(request, call_next):` | `app.use((req, res, next) => {...})` | runs around EVERY request 🧅 |
+| code before `await call_next(request)` | code before `next()` | ➡️ on the way IN |
+| `response = await call_next(request)` | `next()` | 🍕 route runs here |
+| code after → `response.headers["X-Time"] = ...` | `res.on("finish")` | ⬅️ on the way OUT (Express can't easily) |
+| `return JSONResponse({...}, status_code=401)` without call_next | `return res.status(401)` | 🛑 block the request |
+| `app.add_middleware(Cls)` (class style) | `app.use(mw)` | dms-backend uses classes |
+| ⚠️ LAST added = OUTERMOST = runs FIRST | Express: FIRST `app.use` runs first | opposite order! 🔄 |
+| Middleware vs Depends: middleware = ALL requests, can't see route params; Depends = per route, gives a value | | |
+| 🏢 main.py order: Idempotency → Auth → DBSession → QueueTime → DevAlert → RateLimit → HideDbError → CORS (last = outermost) | cors, json, morgan, auth, rateLimit | CORS added last → runs first ✅ |
+| `add_middleware(A)`, `(B)`, `(C)` → C runs FIRST (last added = outermost); IN: C→B→A→route, OUT: A→B→C | Express opposite | Q: ⚠️ got this wrong once; header on EVERY response → middleware ✅ |
+
+### Day 15 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| param typed as a Pydantic `BaseModel` → read from JSON body | `req.body` | Q130: path `{}` / model → body / else query |
+| `Depends(get_db)` = run get_db before the route, inject the session, close it after (yield) | middleware `req.db` | Q131 |
+| testing → `app.dependency_overrides[get_db] = fake_db` swaps real DB/user for fakes, no code change | jest.mock | Q132 |
+| 404 without raise → `response: Response` param, `response.status_code = 404`, `return {...}` | `res.status(404).json()` | Q133 |
+| `response_model` → filters to schema fields (hides password_hash) + validates (wrong shape → 500) + documents | pick fields by hand | Q134 |
+| `CustomResponseSchema` = standard envelope `{message, code, error, error_traceback, data}` so React always reads the same shape | team `res.json({...})` | Q135 |
+| dms middlewares: AuthMiddleware, CORSMiddleware (+ DBSession, RateLimitMiddleware, IdempotencyMiddleware, HideDbErrorMiddleware…) | cors(), auth | Q136 |
+| `class DriverCreate(BaseModel): name: str / van: str \| None = None` + `@app.post("/drivers/", status_code=201)` + `def create_driver(payload: DriverCreate): return payload` | — | Q137 ✅ returning a model → JSON |
+
+## 📌 Day 16
+
+### BaseModel (= Zod schema + TS type in one)
+| Python | JS | Note |
+|---|---|---|
+| `class X(BaseModel): id: int` | `z.object({ id: z.number().int() })` + `z.infer` | shape + runtime check 📐 |
+| `X(id=1, ...)` | `X.parse({...})` | create = validate ✅ |
+| `X(**data)` / `X.model_validate(data)` | `X.parse(data)` | from a dict (`**` unpacks, Day 4) |
+| `"5"` for `id: int` → becomes `5` | `z.coerce.number()` | lax mode: numeric strings converted |
+| `"abc"` for int → `ValidationError` | `ZodError` | ALL errors listed at once with `loc` |
+| outside FastAPI → you catch `ValidationError`; inside FastAPI → 422 | `try { parse } catch` | |
+| `s.id` | `s.id` | dot access |
+| `s.model_dump()` → dict | plain object already | (v1: `.dict()`) ⚠️ |
+| `s.model_dump_json()` → JSON str | `JSON.stringify(s)` | (v1: `.json()`) |
+| Pydantic model = API shape | Zod | ≠ DB table |
+| SQLAlchemy model = DB table | Mongoose schema | ⚠️ don't mix them up |
+| 🏢 `EscalationReasonsSchema` in `order/schemas/escalation_reasons_schema.py` | — | |
+| `Van(capacity="40")` → `type(v.capacity)` = **int** (converted to the HINT type, not str!) · `v.model_dump()` → dict · `Van(number="V12")` → ValidationError capacity "Field required" | `z.coerce.number()` | Q: ⚠️ got "str" wrong, hint wins |
+
+### Validation & conversion (= z.coerce + safeParse issues)
+| Python | JS | Note |
+|---|---|---|
+| lax (default): `"5"`→5, `2.0`→2, `"yes"`→True | `z.coerce.number()` | converts when SAFE ✅ |
+| `2.5` for int → error "got a number with a fractional part" | — | never silently loses data 🛡️ |
+| `"maybe"` for bool → error | — | |
+| `model_config = ConfigDict(strict=True)` → `"5"` for int = error | `z.number()` (no coerce) | strict = exact types only |
+| 422 body: `{"detail": [{"type", "loc", "msg", "input"}, ...]}` | `error.issues` `[{path, message}]` | ALL errors at once 📋 |
+| `loc: ["body", "id"]` → which field | `issue.path` | React shows the error under that input 🎯 |
+| `type: "missing"` / `"int_parsing"` | `issue.code` | machine-readable reason |
+| `Job(stops="3", urgent="true")` ✅ · `stops=3.7` ❌ fractional · `urgent="no"` ✅ False | — | Q: T92 ✅ |
+
+### Optional, defaults, Field (= zod .optional/.default/.min/.max)
+| Python | JS | Note |
+|---|---|---|
+| `customer_id: int` | `z.number()` | REQUIRED (no default) |
+| `note: Optional[str] = None` | `z.string().nullable().optional()` | optional, None if missing |
+| `note: Optional[str]` (no `= None`) | `z.string().nullable()` | ⚠️ STILL REQUIRED, may be null! |
+| `qty: int = Field(1, ge=1, le=50)` | `z.number().int().min(1).max(50).default(1)` | default 1, range 1–50 |
+| `postcode: str = Field(..., min_length=5)` | `z.string().min(5)` | `...` (Ellipsis) = required + rules |
+| `ge gt le lt` (numbers) | `.min() .max()` | ≥ > ≤ < (same as Query, Day 14) |
+| `min_length / max_length` (str, list) | `.min() .max()` | |
+| `pattern=r"^[A-Z]"` | `.regex()` | regex rule |
+| `Field(..., description="...", examples=[...])` | `.describe()` | shows in /docs 📖 |
+| Mongoose: `{ type: Number, min: 1, max: 50, default: 1, required: true }` | | same rules, DB side |
+| `name: str = Field(..., min_length=2)` · `phone: Optional[str] = None` · `rating: int = Field(5, ge=1, le=5)` | zod | Q: T93 ✅ perfect |
+
+### Nested models & lists (= z.object inside z.object / z.array)
+| Python | JS | Note |
+|---|---|---|
+| `address: Address` (another BaseModel) | `address: z.object({...})` | model inside model 🪆 |
+| `products: list[ProductIn]` | `z.array(z.object({...}))` | validates EVERY item |
+| `o.address.postcode`, `o.products[1].qty` | `o.address.postcode` | dot + index, all objects |
+| nested `"4"` → `4` too | coerce | conversion works deep |
+| error `loc: ('products', 1, 'qty')` | `path: ["products", 1, "qty"]` | 📍 exact item index + field |
+| `model_dump()` → nested dicts all the way | plain object | |
+| define the inner model FIRST (above) | same | Python reads top→bottom |
+| Mongoose `products: [productSchema]` | embedded sub-docs | SQL: separate table + relationship (Day 19) |
+| `class Stop(BaseModel): postcode: str / order_id: int` + `class RouteIn(BaseModel): driver_id: int / stops: list[Stop]`; stop #0 bad → `loc: ("stops", 0, "order_id")` (FastAPI adds "body" first) | z.array | Q: T94 |
+
+### From ORM objects: from_attributes (= doc.toObject() / .lean())
+| Python | JS | Note |
+|---|---|---|
+| SQLAlchemy row: `row.name` ✅ / `row["name"]` ❌ TypeError | Mongoose doc: `doc.name` | DB rows have ATTRIBUTES, not keys 🔑 |
+| no config → `model_validate(row)` ❌ "Input should be a valid dictionary" | — | Pydantic expects a dict by default |
+| `model_config = ConfigDict(from_attributes=True)` | `doc.toObject()` / `.lean()` | ✅ v2: read `.attributes` |
+| `class Config: orm_mode = True` | — | v1 OLD name (101 files in dms-backend) |
+| `class Config: from_attributes = True` | — | v2 in old class style (205 files use from_attributes) |
+| `Schema.model_validate(db_row)` | — | ORM row → schema (drops extra cols like password_hash 🔐) |
+| `response_model=Schema` + return a row → needs from_attributes | — | FastAPI does model_validate for you |
+| 🏢 new code: `model_config = ConfigDict(from_attributes=True)` | — | ✅ |
+| "valid dictionary" error on a DB row → missing `from_attributes=True`; v2: `model_config = ConfigDict(from_attributes=True)` | `.lean()` | Q: T95 ✅ |
+
+### Create vs Update vs Response schemas (= CreateX / X.partial() / select:false)
+| Python | JS | Note |
+|---|---|---|
+| `XCreate` → POST body: required fields, NO `id` | `CreateX = z.object({...})` | 📝 new form |
+| `XUpdate` → PATCH body: EVERYTHING `Optional[...] = None` | `CreateX.partial()` | ✏️ change only what you send |
+| `XResponse` → output: `id`, timestamps, safe fields, `from_attributes=True` | pick fields / `select: false` | 📤 no password/token/internal flags 🔐 |
+| `u.model_dump(exclude_unset=True)` → only fields actually SENT | `Object.entries(body)` | ⚠️ PATCH must use this, else Nones overwrite DB! |
+| `@model_validator(mode="after")` + `def check(self): ... raise ValueError(...); return self` | `.refine()` / `.superRefine()` | cross-field rule ("if A then B required") |
+| ⚠️ validator must `return self` | refine returns bool | forget it → breaks |
+| ValueError in validator → 422 "Value error, ..." | ZodError | |
+| `@field_validator("phone")` | `.refine` on one field | single-field custom rule |
+| 🏢 `assets/schemas/asset_schema.py:48` → status DEACTIVATED needs `deactivate_reason` | — | real model_validator |
+| 🏢 `AssetUpdateSchema` → all `Optional[...] = Field(None, max_length=...)` | `.partial()` | real Update schema |
+| no `id` in Create (DB makes it) · PATCH → `model_dump(exclude_unset=True)` · "if electric then charger_type" → `@model_validator` | — | Q: T96 ✅ |
+
+### Day 16 quiz gotchas
+| Python | JS | Note |
+|---|---|---|
+| Pydantic model = Zod schema + TS type in one | `z.object` + `z.infer` | Q138 (≠ Mongoose schema!) |
+| `id="5"` → 5 (lax convert); `id="abc"` → ValidationError (422 in FastAPI) | z.coerce | Q139 |
+| v1 `.dict()` → v2 `.model_dump()` (NOT dict.dump / modal.dump) · `.json()` → `.model_dump_json()` · `parse_obj` → `model_validate` | — | Q140: ⚠️ 2nd miss on this name, all v2 methods start with `model_` |
+| `note: Optional[str]` (no default) → YES required (may be None, but must be sent) | `.nullable()` | Q141 |
+| qty 1–50 default 1 → `qty: int = Field(1, ge=1, le=50)` (1st arg = default, ge = min, le = max) | `.min(1).max(50).default(1)` | Q142: ⚠️ read the question, I answered the old rating one |
+| `from_attributes=True` → model can read SQLAlchemy objects (`row.name`), not only dicts; `Schema.model_validate(db_row)` | `doc.toObject()` | Q143 (asked to be told) |
+| Create = what client SENDS (no id, has password); Response = what client SEES (id, timestamps, no password) | CreateX vs select:false | Q144 |
+| `name: str = Field(..., min_length=2, max_length=50)` · `van: Optional[str] = None` · `max_jobs: int = Field(10, ge=1)` + Response with `ConfigDict(from_attributes=True)` | zod | Q145 (answer given) |
+
+## 📌 Day 17
+
+### Tables, rows, columns, keys (= Mongo collection / document / field)
+| MySQL (dms-backend) | MongoDB (MERN) | Note |
+|---|---|---|
+| database | database | same |
+| table `Orders` | collection `orders` | 📊 a spreadsheet |
+| row | document `{...}` | one record |
+| column | field | |
+| `id INT PRIMARY KEY AUTO_INCREMENT` | `_id: ObjectId` (auto) | unique per row, 1, 2, 3… 🆔 |
+| foreign key `customer_id → Customers.id` | ref `customerId: ObjectId` | 🔗 link to another table |
+| FK to a missing customer (99) → IntegrityError ❌ | Mongo saves it anyway 😬 | DB protects links |
+| `NOT NULL` → missing value = error | `required: true` (Mongoose only) | |
+| `NULL` = no value | `null` / missing field | Python `None` |
+| unknown column → error | Mongo saves any new field | fixed schema |
+| change schema = migration (Alembic, Day 21) | just add the field | ⚠️ |
+| demo: `sqlite3` built into Python | — | same SQL ideas, no server |
+| order #3 → customer_id 2 → Argos ✅ | `populate("customer")` | follow the FK to the other table |
+| PK = `id`, FK = `customer_id` ✅ | `_id` / `customerId` ref | order #2 note = NULL = Python `None` |
+
+### SELECT (= Mongo `.find().select().sort().skip().limit()`)
+| Python / SQL | JS / Mongo | Note |
+|---|---|---|
+| `SELECT id, status FROM Orders` | `.find().select("status")` | pick columns; `*` = all |
+| `WHERE status='D' AND client_id=1` | `find({status:"D", clientId:1})` | single quotes for strings; `=` not `==` |
+| `ORDER BY created_at DESC` | `.sort({createdAt:-1})` | ASC is default |
+| `LIMIT 20 OFFSET 40` | `.skip(40).limit(20)` | page 3 of 20 → OFFSET = (page-1)*20 |
+| `WHERE id IN (101, 102)` | `{_id:{$in:ids}}` | match any in list |
+| `LIKE 'SW1%'` | `/^SW1/` | `%` = any chars, `_` = one char |
+| `BETWEEN '2026-11-01' AND '2026-11-30'` | `{$gte, $lte}` | both ends included ⚠️ |
+| order of clauses: SELECT→FROM→WHERE→ORDER BY→LIMIT | chain order free | ⚠️ wrong order = syntax error |
+| ⚠️ `ORDER_BY` → `ORDER BY` | `.sort()` | two words, a space and no underscore, or you get a syntax error |
+| ⚠️ `STATUS = 'id'` → `status = 'P'` | `find({status:"P"})` | compare against the **value** you want, not a column name |
+| ⚠️ newest first needs `DESC` | `sort({createdAt:-1})` | ASC is the default (oldest first) |
+| ⚠️ `POSTPCODE` typo | — | unknown column → error |
+| keywords any case; MySQL **table names are case-sensitive on Linux** (`ORDERS` ≠ `Orders`) | — | write keywords in CAPS and names exactly as they are |
+| ⚠️ "client 5" → `WHERE client_id = 5` (not status) | `find({clientId:5})` | read the question: filter by the column it names |
+| ⚠️ page 3, 20 per page → `LIMIT 20 OFFSET 40` (not 10) | `.skip(40).limit(20)` | OFFSET = (page-1) × limit = 2 × 20 |
+| page 5, 10 per page → OFFSET 40 | `.skip(40)` | (5-1)×10 |
+
+### INSERT / UPDATE / DELETE (= Mongo create / updateOne / deleteOne)
+| SQL | JS / Mongo | Note |
+|---|---|---|
+| `INSERT INTO Notes (order_id, note) VALUES (101, 'Leave at door')` | `Note.create({...})` | list the columns, then the values in the same order |
+| `UPDATE Orders SET status='C' WHERE id=101` | `updateOne({_id:101}, {$set:{status:"C"}})` | `SET col = value`; separate several with commas |
+| `DELETE FROM Notes WHERE id=5` | `deleteOne({_id:5})` | removes the row for good |
+| ⚠️ `UPDATE Orders SET status='X'` (no WHERE) | `updateMany({}, ...)` | changes EVERY row (the demo hit all 3) 😱 write the WHERE first |
+| soft delete: `UPDATE ... SET is_deleted=1, deleted_at=NOW()` | `$set:{isDeleted:true}` | dms-backend style; reads add `WHERE is_deleted=0` |
+| `cursor.rowcount` | `result.modifiedCount` | how many rows changed |
+| ⚠️ `UPDATE Orders WHERE ... SET ...` → `UPDATE Orders SET status='D' WHERE id=205` | `updateOne(filter, update)` (filter first in Mongo!) | SQL order is UPDATE → SET → WHERE; "write WHERE first" is a habit for *typing*, its place is still at the end |
+| ⚠️ asked for `'D'`, wrote `'X'` | — | use the value the question asks for |
+| soft delete 300: `UPDATE Orders SET is_deleted = 1, deleted_at = NOW() WHERE id = 300` ✅ | `updateOne({_id:300},{$set:{isDeleted:true, deletedAt:new Date()}})` | U-S-W order right; commas between SET columns |
+| `DELETE FROM Orders;` (no WHERE) → deletes EVERY row ✅ | `deleteMany({})` | table stays (empty); `DROP TABLE` removes the table itself |
+
+### NULL handling (= Mongo `null` / missing field)
+| SQL / Python | JS / Mongo | Note |
+|---|---|---|
+| `WHERE driver_id IS NULL` ✅ | `find({driverId: null})` | Mongo's version also matches a missing field |
+| ⚠️ `WHERE driver_id = NULL` → always empty | — | NULL = "unknown"; `NULL = NULL` is NULL, not true |
+| `IS NOT NULL` | `{$ne: null}` | |
+| ⚠️ `WHERE driver_id != 7` skips NULL rows | `{$ne: 7}` includes null | add `OR driver_id IS NULL` |
+| `COALESCE(note, 'no note')` | `$ifNull` / `note ?? "no note"` | Python: `note or "no note"` |
+| DB NULL → Python `None` | `null` | |
+| SQLAlchemy `Model.col.is_(None)` → `IS NULL` | — | `== None` also works there; `is None` does NOT ⚠️ |
+| `WHERE driver_id IS NULL` ✅, `SELECT COALESCE(note, '-') FROM Orders` ✅ | `find({driverId:null})`, `note ?? "-"` | both right first time |
+
+### Day 17 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q146 | "id, relationship key" ~✅ | ⚠️ say more: PK = unique + NOT NULL id of each row (`_id`); FK = column pointing to another table PK, DB checks it exists (`ref` but enforced) |
+| Q147 | ❌ `... CREATE AT = NEWEST` | ⚠️ "newest" = `ORDER BY created_at DESC`; "10" = `LIMIT 10` → `SELECT * FROM Orders WHERE status = 'D' ORDER BY created_at DESC LIMIT 10` (Mongo `.sort({createdAt:-1}).limit(10)`) |
+| Q148 | no WHERE → updates every row ✅ | = `updateMany({}, ...)`; no undo |
+| Q149 | NULL = unknown, use IS NULL ✅ | `x = NULL` → NULL (not true) → row skipped |
+| Q150 | ❌ `SELECT * FROM WHERE POSTCODE ISLIkE% "LEEDS"` | ⚠️ `SELECT * FROM Orders WHERE postcode LIKE 'LS%'` — missing table name; `LIKE` not `ISLIKE`; `%` goes INSIDE the quotes after the text; match the code `LS` not the word Leeds; single quotes (Mongo `/^LS/`) |
+| Q151 | mark is_deleted = 1 instead of removing ✅ | reads must add `WHERE is_deleted = 0`; keeps history/audit |
+| Q152 | LIMIT 25 OFFSET 25 ✅ | (2-1)×25 — offset formula learned 🎉 |
+| Q153 | (asked for answer) `SELECT status, COUNT(*) AS total FROM Orders GROUP BY status` | = `$group:{_id:"$status", count:{$sum:1}}`; full lesson Day 18 |
+
+## 📌 Day 18
+
+### JOINs (= Mongo `populate` / `$lookup`)
+| SQL | JS / Mongo | Note |
+|---|---|---|
+| `FROM Orders o JOIN Drivers d ON d.id = o.driver_id` | `$lookup` (then `$unwind`) | INNER: only rows that match on BOTH sides (order 103 with no driver dropped) |
+| `LEFT JOIN Drivers d ON ...` | `.populate("driverId")` | ALL left rows; right side NULL if no match (103 → None) |
+| `Drivers d LEFT JOIN Orders o` | — | left table = the one you keep all of; Lee (no orders) → None |
+| `o`, `d` = aliases | — | `Orders o` = nickname; then `o.id` vs `d.id` (both tables have `id`) |
+| ⚠️ forgot `ON` → 4×3 = 12 rows | — | every combination (cartesian product) |
+| one-to-many: a driver with 2 orders shows twice | populate gives arrays | JOIN = flat rows, repeated |
+| Mongo can embed to avoid joins | — | MySQL: separate tables + FK + JOIN |
+| "only orders WITH customer" → INNER ✅; "ALL orders, driver if any" → LEFT ✅ | `$lookup` / `populate` | `SELECT o.id, c.name FROM Orders o JOIN Customers c ON c.id = o.customer_id` (plain JOIN = INNER) |
+
+### GROUP BY, aggregates, HAVING (= Mongo `$group` / JS `reduce`)
+| SQL | JS / Mongo | Note |
+|---|---|---|
+| `COUNT(*)`, `SUM(qty)`, `AVG`, `MIN`, `MAX` | `$sum:1`, `$sum:"$qty"`, `$avg`, `$min`, `$max` | no GROUP BY → 1 row for whole table |
+| `GROUP BY customer_id` | `$group:{_id:"$customerId"}` | one row per pile |
+| `WHERE status <> 'C'` | `$match` BEFORE `$group` | `<>` = `!=`; filters rows before grouping |
+| `HAVING COUNT(*) > 5` | `$match` AFTER `$group` | filters the piles after grouping |
+| ⚠️ `WHERE COUNT(*) >= 2` → "misuse of aggregate" | — | counts need HAVING, not WHERE |
+| order: SELECT→FROM→WHERE→GROUP BY→HAVING→ORDER BY→LIMIT | pipeline stages | |
+| `AS orders` then `ORDER BY orders` | `$sort:{orders:-1}` | alias usable in ORDER BY |
+| (asked for answer) per driver: `SELECT driver_id, COUNT(*) AS orders FROM Orders GROUP BY driver_id HAVING COUNT(*) > 10` | `$group` then `$match` | "more than 10 orders" = a count → HAVING |
+
+### Indexes (= Mongo `schema.index()`)
+| SQL / SQLAlchemy | JS / Mongo | Note |
+|---|---|---|
+| `CREATE INDEX ix_orders_customer_id ON Orders(customer_id)` | `orderSchema.index({customerId:1})` | book index → jump to page |
+| demo 1M rows: no index 43 ms (SCAN) → index 0.003 ms (SEARCH USING INDEX) | — | ~10,000× faster read |
+| insert 100k: 62 ms → 123 ms with index | same in Mongo | ⚠️ every write must update the index too |
+| `EXPLAIN SELECT ...` | `.explain()` | SCAN = reads every row 🐢; SEARCH/ref = uses index 🚀 |
+| index what you WHERE / JOIN / ORDER BY on | same | PK is indexed automatically |
+| `Column(Integer, index=True)` | `{ type: Number, index: true }` | dms-backend `app/dependencies/timestampmixin.py`: client_id, created_at, created_by |
+| slow `WHERE status ORDER BY created_at` → index status + created_at ✅; why not all → writes slower ✅ (+ more disk) | `index({status:1, createdAt:1})` | best: one composite index `(status, created_at)`, WHERE column first |
+
+### Transactions (= Mongo `session.withTransaction`)
+| SQL / Python | JS / Mongo | Note |
+|---|---|---|
+| `START TRANSACTION; ...; COMMIT;` | `s.withTransaction(async () => {...})` | all succeed or all fail |
+| `ROLLBACK;` | auto on error inside withTransaction | undo everything since START |
+| demo no transaction, step 2 fails → stock 4, no order line 😱 | same in Mongo without session | half-done = corrupt data (stock lost) |
+| demo transaction + ROLLBACK → stock 5, no line 🛟 | — | as if nothing happened |
+| SQLAlchemy `db.commit()` / `db.rollback()` | — | `try: ...; db.commit() except: db.rollback(); raise` (T112) |
+| ⚠️ keep transactions SHORT | — | open transaction holds row locks → others wait (dms "row-lock waits" fix) |
+| Mongo needs a replica set for transactions | — | MySQL (InnoDB): built in |
+| step 3 fails → rollback 1 & 2 ✅; COMMIT saves, ROLLBACK undoes ✅ | `withTransaction` aborts | all-or-nothing |
+
+### Day 18 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q154 | INNER only matching, LEFT keeps all left ✅ | left no match → right cols NULL |
+| Q155 | WHERE rows before grouping, HAVING groups after ✅ | aggregates (COUNT/SUM) only in HAVING |
+| Q156 | `SELECT city, SUM(qty) FROM Orders GROUP BY city HAVING SUM(qty) > 100` ✅ | tip: `SUM(qty) AS total` for a nice column name |
+| Q157 | speeds reads (WHERE/JOIN), slows writes ✅ | + ORDER BY; writes = INSERT/UPDATE/DELETE; demo 43ms→0.003ms read, 62→123ms write |
+| Q158 | `EXPLAIN SELECT ...`, index vs full scan ✅ | MySQL: `type: ALL` = full scan 🐢, `key` column = index used 🚀; Mongo `.explain()` COLLSCAN vs IXSCAN |
+| Q159 | group of changes, all succeed or all fail ✅ | bank transfer; START TRANSACTION → COMMIT/ROLLBACK |
+| Q160 | undoes all changes since START TRANSACTION ✅ | SQLAlchemy `db.rollback()` in except |
+| Q161 | (asked for answer) `SELECT o.id, d.name FROM Orders o LEFT JOIN Drivers d ON d.id = o.driver_id` | "including no driver" = LEFT; Orders first so all orders kept; ON matches FK→PK |
+
+## 📌 Day 19
+
+### What an ORM is (= Mongoose / Prisma / Sequelize)
+| Python (SQLAlchemy) | JS | Note |
+|---|---|---|
+| class `Orders(Base)` + `__tablename__` | `mongoose.model("Order", schema)` | class = table |
+| an `Orders(...)` object | a document | object = row |
+| `Orders.status` attribute | schema field | attribute = column |
+| `db.add(Orders(...)); db.commit()` | `Order.create({...})` | ORM writes `INSERT INTO ... VALUES (?, ?)` |
+| `db.query(Orders).filter(Orders.status == "P").all()` | `Order.find({status:"P"})` | ORM writes `SELECT ... WHERE status = ?` |
+| `filter(Orders.status == "P")` — `==` not `=` | object filter | Python expression, SQL `=` |
+| `echo=True` on engine | `mongoose.set("debug", true)` | prints the SQL it writes 👀 |
+| result is a list of objects: `rows[0].product` | doc.product | not tuples like sqlite3 |
+| `?` placeholders = safe from SQL injection | — | never f-string SQL |
+| dms-backend: SQLAlchemy 2.0.45, MySQL | — | ORM = Object Relational Mapper (Mongoose = ODM) |
+| ❓ "why not Mongo?" → dms-backend DB is **MySQL** (pyproject: sqlalchemy, pymysql, mysqlclient; 0 Mongo libs; `from sqlalchemy` in 1235 files) | MERN: Mongo + Mongoose | the DB decides the tool: Mongo → pymongo/beanie (= Mongoose), MySQL → SQLAlchemy |
+| DB = MySQL, tool = SQLAlchemy ✅ | Mongo → Mongoose | |
+
+### Engine & Session (= `mongoose.connect` + per-request db)
+| Python (SQLAlchemy) | JS | Note |
+|---|---|---|
+| `engine = create_engine(DB_URL)` once per app | `mongoose.connect(MONGO_URL)` once | connection POOL (phone line) |
+| `SessionLocal = sessionmaker(bind=engine)` | — | factory that makes sessions |
+| `db = SessionLocal()` per request | no session; call `Order.find()` directly | one unit of work (phone call) |
+| `get_db`: setup → `yield db` → `finally: db.close()` | — | Day 11 generator pattern! |
+| route: `db: Session = Depends(get_db)` | `req`-scoped | ⚠️ never `SessionLocal()` by hand in routes |
+| demo: A `add()` without `commit()` → B sees 0 | — | ⚠️ no commit = lost when session closes |
+| dms: `app/dependencies/config/database.py` `_create_engine(role)` master/slave, `QueuePool`, `pool_size`, `pool_pre_ping=True` | `{maxPoolSize}` | master = writes, slave = reads (the DB ROUTING log!) |
+| dms `get_db` at `database.py:345` | — | |
+| 1 engine per app, 1 session per request ✅; add() but not saved → forgot `db.commit()` ✅ | connect once | |
+
+### Defining a model (= Mongoose Schema + model)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `class Vans(TimestampMixin, Base): __tablename__ = "Vans"` | `model("Van", vanSchema)` | mixin first, Base last |
+| `Column(Integer, primary_key=True, autoincrement=True)` | `_id` auto | INT AUTO_INCREMENT |
+| `Column(String(10), unique=True, nullable=False)` | `{type:String, unique:true, required:true}` | VARCHAR(10) NOT NULL UNIQUE |
+| `Column(Integer, ForeignKey("Depots.id"))` | `{type:ObjectId, ref:"Depot"}` | FK uses **table name** string "Depots.id" |
+| `Numeric(10, 2)` → `Decimal` | `Decimal128` | money (Day 12 Decimal) |
+| `Boolean` → TINYINT(1)/BOOL | `Boolean` | |
+| `default=False` (Python side) vs `server_default=text("0")` (DB side) | `default:false` | server_default works even for raw SQL inserts |
+| `nullable=True` is the default! | not required | ⚠️ say `nullable=False` for required |
+| `TimestampMixin` → created_at/by, updated_at/by, client_id | `{timestamps:true}` | `app/dependencies/timestampmixin.py` |
+| demo: duplicate reg → IntegrityError UNIQUE; missing reg → IntegrityError NOT NULL | E11000 / ValidationError | DB rules raised on `commit()` |
+| (asked for answer) Drivers model: `name = Column(String(100), nullable=False)`, `phone = Column(String(20), unique=True)`, `van_id = Column(Integer, ForeignKey("Vans.id"))` | `{required:true}`, `{unique:true}`, `{ref:"Van"}` | "required" → nullable=False |
+
+### ForeignKey & relationship (= Mongoose `ref` + `.populate()`)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `van_id = Column(Integer, ForeignKey("Vans.id"))` | `vanId: {type:ObjectId, ref:"Van"}` | the DB link (a number) |
+| `van = relationship("Vans", back_populates="drivers")` | `.populate("vanId")` | Python shortcut, NOT a column |
+| `d.van_id` → 1 vs `d.van.reg` → "AB12 CDE" | `vanId` vs populated `vanId.reg` | follow the link like an attribute |
+| `drivers = relationship("Drivers", back_populates="van")` on Vans | virtual populate | reverse side → list `[Ravi, Sam]` |
+| `back_populates` names must match each other | — | van ↔ drivers |
+| ⚠️ loop `d.van.reg` over drivers → 1 + 1 per van queries (N+1) | populate in a loop | fix with `joinedload` (T114) |
+| relationship("Vans") = **class** name; ForeignKey("Vans.id") = **table** name | — | same here, but can differ |
+| van_id = number, van = object ✅; relationship is NOT a column ✅ | vanId vs populated | only ForeignKey column exists in MySQL |
+
+### Common dms-backend model patterns (= timestamps / isDeleted / clientId)
+| Python (dms-backend) | JS / Mongoose | Note |
+|---|---|---|
+| `TimestampMixin` → created_at/by, updated_at/by, client_id | `{timestamps:true}` | every table |
+| soft delete: `is_deleted`, `deleted_at`; `Model.soft_delete(db, id, username)` (BaseMixin) | `isDeleted` / mongoose-delete | row stays, hidden |
+| ⚠️ `is_deleted == False` misses NULL rows (demo: Lamp lost) | — | Day 17 NULL trap! |
+| ✅ `Orders.is_deleted.isnot(True)` (order_queryset) or `or_(is_(False), is_(None))` (BaseMixin) | `{isDeleted:{$ne:true}}` | keeps False AND NULL |
+| multi-tenant: always filter by client → `order_queryset(db, client_id)` | `pre("find")` adds clientId | ⚠️ forget it = client sees another client's orders 😱 |
+| Orders uses `func.find_in_set(client_id, Orders.client_ids) > 0` | — | client_ids is a comma list "1,5,9" |
+| seeders: JSON files + `last_perform_seeder_date()` | seed script | fixed lookup data (statuses, reasons) |
+| `order_queryset` uses `.options(joinedload(...))` | populate | N+1 fix (T114) |
+| isnot(True) keeps NULL rows ✅; no client filter → data leak to other clients ✅ | `$ne:true`; pre-find hook | |
+
+### Day 19 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q162 | Object Relational Mapper, like Mongoose/Prisma ✅ | strictly Mongoose = ODM (documents); Prisma/Sequelize/TypeORM = ORM (SQL) |
+| Q163 | engine = one pool per app, session = one per request ✅ | session = unit of work: queries + changes → commit → close |
+| Q164 | ❌ "by session" | ⚠️ `db: Session = Depends(get_db)` — Depends calls get_db (yield db → finally close); `Session` is only the type hint |
+| Q165 | default = Python side, server_default = DB side ✅ | server_default goes into CREATE TABLE (`DEFAULT 0`), so raw SQL inserts get it too; needs text("0") |
+| Q166 | access related object `reason.order_reason.name` ✅ | not a column; needs the ForeignKey; watch N+1 in loops |
+| Q167 | created_at, created_by, updated_at, updated_by, client_id ✅ | all 5, all indexed |
+| Q168 | client_id stops data leaks, is_deleted hides deleted rows ✅ | use `isnot(True)` to keep NULL rows |
+| Q169 | (asked for answer) `class DriverNotes(TimestampMixin, Base)`; `driver_id = Column(Integer, ForeignKey("Drivers.id"))`; `note = Column(String(500), nullable=False)`; `is_deleted = Column(Boolean, default=False, server_default=text("0"), nullable=False)` | Mongoose schema + timestamps | mixin first, Base last; dms real base is `(TimestampMixin, Module)` |
+
+## 📌 Day 20
+
+### Reading: query / filter / first / all (= Mongoose find / findOne)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `db.query(Orders).filter(Orders.id == 101).first()` | `Order.findOne({_id:101})` | one object or **None** |
+| `.filter(Orders.status == "D").all()` | `Order.find({status:"D"})` | list, `[]` if none |
+| `.count()` | `countDocuments()` | |
+| `db.get(Orders, 102)` | `findById(102)` | by PK; `query().get()` is legacy |
+| `db.query(Orders.id, Orders.status)` | `.select("status")` | returns tuples, not objects |
+| `.order_by(Orders.created_at.desc()).offset(20).limit(20)` | `.sort({createdAt:-1}).skip(20).limit(20)` | |
+| `.filter(a == 1, b == 2)` | `find({a:1, b:2})` | comma = AND |
+| ⚠️ `Orders.status == "D"` builds SQL `status = :status_1`, not True/False | — | so `==` not `=` |
+| ⚠️ `.first()` → None → `.product` → AttributeError | `null.product` TypeError | check `if not order:` → 404 |
+| `db.query(Orders).filter(Orders.status == "P").order_by(Orders.created_at.desc()).all()` ✅; missing id → None ✅ | `find().sort({createdAt:-1})`; null | id 205: `.filter(Orders.id == 205).first()` or `db.get(Orders, 205)` |
+
+### Filter operators (= Mongo `$ne`, `$in`, regex, `$or`)
+| Python (SQLAlchemy) | JS / Mongo | Note |
+|---|---|---|
+| `Orders.status != "C"` | `{$ne:"C"}` | |
+| `Orders.id.in_([101, 102])` | `{$in:[...]}` | trailing underscore (in is a keyword) |
+| `Orders.postcode.like("SW1%")` | `/^SW1/` | `.ilike()` = case-insensitive |
+| `.is_(None)` / `.isnot(None)` | `null` / `{$ne:null}` | IS NULL (never `== None` style in lint) |
+| `.between(start, end)` | `{$gte, $lte}` | both ends included |
+| `or_(a == 1, b == 2)` | `{$or:[...]}` | `from sqlalchemy import or_, and_` |
+| `.filter(a, b)` comma | `{a, b}` | AND |
+| ⚠️ Python `or` inside filter → demo gave [103] instead of [102, 103] | — | SILENT wrong result 😱 use `or_()` |
+| ⚠️ Python `in` inside filter → demo gave [] | — | SILENT wrong; use `.in_()` |
+| `~Orders.id.in_([...])` | `$nin` | `~` = NOT (not Python `not`) |
+| `is_deleted == False` → flake8 E712 | — | prefer `.is_(False)` / `.isnot(True)` |
+| ⚠️ `Orders.status == "D" or c` → Python `or` returns "C" → ArgumentError (Textual SQL "C") | `$or` / `$in` | ✅ `or_(Orders.status == "D", Orders.status == "C")` or `Orders.status.in_(["D", "C"])`; no driver → `Orders.driver_id.is_(None)` |
+| retry `.filter(Orders.status != "C", Orders.driver_id.isnot(None))` ✅ | `{status:{$ne:"C"}, driverId:{$ne:null}}` | comma = AND, isnot(None) |
+
+### Writing: add / commit / refresh / rollback (= `Model.create()`)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `n = Notes(order_id=101, ...)` | `new Note({...})` | just a Python object, id None |
+| `db.add(n)` | — | staged (shopping basket), still not in DB |
+| `db.commit()` | `await note.save()` / `Note.create()` | saved; id assigned |
+| `db.refresh(n)` | `Note.findById(id)` | reload fresh values (server defaults, triggers) |
+| update: `order.status = "C"; db.commit()` | `order.status = "C"; await order.save()` | change attribute, then commit |
+| delete: `db.delete(obj); db.commit()` (dms: soft delete) | `deleteOne` | |
+| `try: ... db.commit() except: db.rollback(); raise` | session.abortTransaction | demo: both notes undone |
+| ⚠️ error without rollback → next query `PendingRollbackError` | — | session stuck until rollback |
+| dms: DBSession middleware / ambient session may commit for you | — | check the module before adding commits |
+| `order = db.get(Orders, 101); order.status = "D"; db.commit()` ✅; after add before commit → not in DB ✅ | `findById → save()` | real code: `if not order: 404` before setting |
+
+### Update & delete (= `save()` / `updateMany` / soft delete)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `o = db.get(Orders, 101); o.status = "C"; db.commit()` | `order.status="C"; await order.save()` | demo: 2 orders = 4 queries (SELECT + UPDATE each) |
+| `db.query(Orders).filter(Orders.id.in_(ids)).update({"status": "C"}, synchronize_session=False)` | `updateMany({_id:{$in:ids}}, {$set:{...}})` | ONE UPDATE; returns rows changed; dict with **string** keys |
+| `synchronize_session=False` | — | don't update objects already loaded in memory (fast) |
+| soft delete: `row.is_deleted = True; row.deleted_at = now; row.deleted_by = email; db.commit()` | `updateOne({$set:{isDeleted:true}})` | preferred in DMS (or `Model.soft_delete`) |
+| ⚠️ `db.query(Orders).update({...})` with no filter → ALL rows (demo 4) | `updateMany({})` | Day 17 "no WHERE" trap again |
+| hard delete: `db.delete(obj)` / `query.delete()` | `deleteOne` / `deleteMany` | rarely in DMS |
+| `db.query(Orders).filter(Orders.driver_id == 7).update({"status": "C"})` ✅ (+ `synchronize_session=False`, `db.commit()`); no filter → every row ✅ | `updateMany({driverId:7}, {$set:{status:"C"}})` | don't forget commit after bulk |
+
+### Joins, eager loading & N+1 (= `.populate()` vs findById in a loop)
+| Python (SQLAlchemy) | JS / Mongoose | Note |
+|---|---|---|
+| `db.query(Orders.id, Drivers.name).join(Drivers, Drivers.id == Orders.driver_id)` | `$lookup` | explicit INNER JOIN → tuples |
+| `.outerjoin(...)` | — | LEFT JOIN |
+| ⚠️ loop `o.driver.name` (lazy) → demo 1000 orders = **101 queries**, 32 ms | `findById` in a loop | 1 + one per distinct driver (N+1) |
+| ✅ `.options(joinedload(Orders.driver))` → **1 query**, 8 ms | `.populate("driver")` | adds LEFT OUTER JOIN to the same SELECT |
+| dms `order_queryset` has 8× `.options(joinedload(...))` | — | that's why |
+| `selectinload(...)` | — | 2nd query with `IN (...)`; better for one-to-many lists |
+| print SQL: `str(q.statement.compile())` or `echo=True` | `mongoose.set("debug", true)` | |
+| on real MySQL each query = network round trip → N+1 hurts far more | — | |
+| N+1 = one extra query per row in a loop ✅; fix `db.query(Orders).options(joinedload(Orders.driver)).all()` ✅ | `.populate("driver")` | |
+
+### Day 20 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q170 | first → None, all → [] ✅ | null / [] in Mongoose |
+| Q171 | `=` is assignment, `==` builds SQL ✅ | Python raises SyntaxError before running |
+| Q172 | (asked for answer) `.filter(Orders.driver_id.is_(None))` | `{driverId:null}`; also `== None` works but lint E711; never Python `is None` |
+| Q173 | `or_(Orders.status == "D", Orders.status == "P")` and `Orders.status.in_(["D", "P"])` ✅✅ | fixed the earlier `or` mistake 🎉 |
+| Q174 | no, only staged until commit ✅ | basket 🛒 → pay 💳 |
+| Q175 | reload fresh values (new id, server defaults) ✅ | receipt 📦 |
+| Q176 | extra query per row in loop; fix joinedload ✅ | also selectinload; Mongo populate |
+| Q177 | (asked for answer) `db.query(Orders).filter(Orders.is_deleted.isnot(True), Orders.client_id == cid, Orders.driver_id.is_(None)).order_by(Orders.created_at.desc()).offset((page-1)*limit).limit(limit).all()` | `find({...}).sort({createdAt:-1}).skip(20).limit(20)` | order: query → filter → order_by → offset → limit → all |
+
+## 📌 Day 21
+
+### What a migration is (= Prisma Migrate / Knex / migrate-mongo)
+| Python (Alembic) | JS | Note |
+|---|---|---|
+| migration = versioned script that changes DB structure | Prisma migrate / Knex migration | same schema on laptop, staging, prod |
+| demo: add `colour` to model only → `table Vans has no column named colour` | Mongo just saves the new field | ⚠️ changing the model does NOT change MySQL |
+| `create_all()` never alters existing tables | — | only creates missing ones |
+| `def upgrade(): op.add_column("Routes", sa.Column("shunter_base_time", sa.Time(), nullable=True))` | `up(db)` | real dms migration |
+| `def downgrade(): op.drop_column("Routes", "shunter_base_time")` | `down(db)` | undo |
+| `revision` + `down_revision` | migration filename order | chain of versions |
+| dms: `alembic/versions/` (104 files), `alembic.ini`, `alembic/env.py` | `migrations/` | alembic ^1.13 |
+| model change alone → no column, needs migration ✅; upgrade applies, downgrade undoes ✅ | Mongo needs none | |
+
+### Creating a migration (= `prisma migrate dev` / `migrate-mongo create`)
+| Python (Alembic) | JS | Note |
+|---|---|---|
+| `poetry run alembic revision --autogenerate -m "add DriverNotes table"` | `npx prisma migrate dev --name ...` | compares **models** vs **DB**, writes a file |
+| demo output: "Detected added table 'Drivers'" → `op.create_table(...)` + `downgrade: op.drop_table(...)` | migrate-mongo: write by hand | generated file says "please adjust!" |
+| `alembic revision -m "..."` (no autogenerate) | — | empty upgrade/downgrade, write yourself (data migrations) |
+| ⚠️ rename `name` → `full_name`: autogenerate = `add_column full_name` + `drop_column name` | — | 💀 data in `name` LOST; fix by hand: `op.alter_column("Drivers", "name", new_column_name="full_name")` |
+| ⚠️ new NOT NULL column on table with rows → fails | — | add `server_default` |
+| ALWAYS read the generated file before running | — | may also catch unrelated diffs |
+| `alembic revision --autogenerate -m "..."` ✅; drop+add = data loss → `alter_column(new_column_name=...)` ✅ | prisma migrate dev | dms: prefix `poetry run` |
+
+### Applying & undoing (= `migrate-mongo up / down / status`)
+| Python (Alembic) | JS | Note |
+|---|---|---|
+| `alembic upgrade head` | `migrate-mongo up` / `prisma migrate deploy` | run all pending up to the latest |
+| `alembic downgrade -1` | `migrate-mongo down` | undo the last one (demo: full_name → name back) |
+| `alembic current` | `migrate-mongo status` | which revision the DB is on (`... (head)` = latest) |
+| `alembic history` | — | list chain `<base> -> 44bf… -> 0018… (head)` |
+| DB stores its version in table `alembic_version` | `changelog` collection | demo: `[('0018792b6814',)]` |
+| ⚠️ 2 devs branch from same parent → `alembic heads` shows 2 → `upgrade head` FAILS "Multiple head revisions" | merge conflict | fix: `alembic merge heads -m "merge ..."` → 1 head |
+| dms: `poetry run alembic upgrade head` | — | ⚠️ .env points at staging DB — don't run migrations there yourself |
+| `alembic upgrade head` / `alembic downgrade -1` ✅; multiple heads = 2 migrations on same parent → `alembic merge heads -m "..."` ✅ | migrate-mongo up/down | |
+
+### Team rules for migrations
+| Rule | JS | Note |
+|---|---|---|
+| one migration per change, clear `-m` message | same | dms names like `2026_11_19_1100-<id>_add_shunter_base_time_to_routes.py` |
+| ⚠️ NEVER edit a migration already run on staging/prod → make a NEW one | same | alembic_version says "done", so your edit never runs there |
+| ⚠️ NOT NULL column on a table with rows → demo "Cannot add a NOT NULL column with default value NULL" | — | ✅ `sa.Column("priority", sa.Integer(), nullable=False, server_default="0")` → old rows get 0 |
+| big tables (Orders): adding index/column can LOCK the table | big Mongo index = slow | coordinate with team, off-peak |
+| always write a working `downgrade()` | `down()` | |
+| files: `alembic/versions/`, `alembic.ini`, `alembic/env.py` | `migrations/` | |
+| applied migration typo → new migration ✅; NOT NULL on big table → server_default ✅ (+ tell the team: lock risk) | | |
+
+### Day 21 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q178 | same schema everywhere, versioned & repeatable ✅ | + reviewable in git, undoable (downgrade) |
+| Q179 | `poetry run alembic revision --autogenerate -m "..."` ✅ | |
+| Q180 | `poetry run alembic upgrade head` ✅ | |
+| Q181 | read the generated file before running ✅ | renames = drop+add, unrelated diffs |
+| Q182 | reverses what upgrade did ✅ | run by `alembic downgrade -1` |
+| Q183 | two migrations on same parent → `alembic merge heads` ✅ | like git merge |
+| Q184 | existing rows need a value, else fails ✅ | demo: "Cannot add a NOT NULL column with default value NULL" |
+
+## 📌 Day 22
+
+### Authentication vs authorization (= auth middleware vs role middleware)
+| Python (FastAPI) | JS / Express | Note |
+|---|---|---|
+| **Authentication** = who are you? → fail **401** | `verifyToken` middleware → 401 | no/fake token (demo) |
+| **Authorization** = what may you do? → fail **403** | `requireRole("admin")` → 403 | Ravi (driver) deletes → 403 |
+| `def get_current_user(authorization = Header(None))` → `raise HTTPException(401)` | `req.user = jwt.verify(...)` | dependency |
+| `def require_admin(user = Depends(get_current_user))` → 403 | chained middleware | Depends inside Depends |
+| route: `user = Depends(require_admin)` | `router.delete("/", auth, admin, handler)` | |
+| `raise HTTPException(401, "...")` → `{"detail": "..."}` | `res.status(401).json(...)` | |
+| dms: AuthMiddleware returns 401 (Day 13 `GET /` log) | | 401 = "unauthorized" but really means unauthenticated |
+| no token 401 ✅, driver→admin page 403 ✅, expired token 401 ✅ | same in Express | expired = can't prove who you are → 401 |
+
+### Password hashing (= `bcrypt.hash` / `bcrypt.compare`)
+| Python (passlib) | JS | Note |
+|---|---|---|
+| `from passlib.hash import argon2` | `import bcrypt from "bcrypt"` / `argon2` | dms pyproject: `passlib[argon2]` |
+| `hashed = argon2.hash("secret")` | `await bcrypt.hash("secret", 10)` | store THIS, never the password |
+| `argon2.verify("secret", hashed)` → True/False | `await bcrypt.compare(pw, hash)` | (password, hash) order |
+| same password → different hash each time (random **salt** inside `$argon2id$...$<salt>$<hash>`) | same | so `h1 == h2` is False → never compare hashes with `==` |
+| one-way: can't "unhash" | same | forgot password = reset, not reveal |
+| ⚠️ plain `sha256` = same output every time + super fast → rainbow tables / brute force | `crypto.createHash` ❌ | demo: argon2 56 ms vs sha256 0.016 ms — slow on purpose |
+| Python is sync: no `await` | async in Node | |
+| passlib + bcrypt 4.x prints harmless `__about__` traceback | — | ignore; argon2 unaffected |
+| (asked for answer) `hashed = argon2.hash("driver@123")`; `argon2.verify("driver@123", hashed)` → True; different each time = random salt | bcrypt.hash / compare | |
+
+### JWT (= `jsonwebtoken` sign / verify)
+| Python (PyJWT) | JS | Note |
+|---|---|---|
+| `import jwt` (pip PyJWT 2.10) | `import jwt from "jsonwebtoken"` | |
+| `jwt.encode({"sub": ..., "exp": now + timedelta(hours=1)}, SECRET, algorithm="HS256")` | `jwt.sign({sub}, SECRET, {expiresIn:"1h"})` | exp = datetime (Day 12 timedelta) |
+| `jwt.decode(token, SECRET, algorithms=["HS256"])` | `jwt.verify(token, SECRET)` | ⚠️ `algorithms=` is a LIST, plural |
+| token = `header.payload.signature` | same | |
+| payload is base64, readable WITHOUT secret (demo) | same | ⚠️ never put passwords/secrets in it |
+| tampered role→admin → `InvalidSignatureError` | `JsonWebTokenError` | signature protects it |
+| expired → `ExpiredSignatureError` | `TokenExpiredError` | → 401 |
+| catch all: `except jwt.PyJWTError` | `catch (e)` | → `HTTPException(401)` |
+| `Authorization: Bearer <token>` | same | |
+| dms: `sso_login/decorator.py` `jwt_required` / `jwt_required_async`; `Revocations` on every router; AuthMiddleware | | revocation list = logout before exp |
+| (asked for answer) read payload: YES (base64); change: NO (InvalidSignatureError); expired → `jwt.ExpiredSignatureError` → 401 | TokenExpiredError → 401 | |
+
+### Permissions in dms-backend (= `checkPermission("...")` middleware)
+| Python (dms-backend) | JS / Express | Note |
+|---|---|---|
+| permission string `"dms.order.view.read"` | `checkPermission("dms.order.view.read")` | app.area.action |
+| `@check_permission("dms.order.view.read", ["dms.portal.order.view.read"])` | middleware | primary + fallbacks: ANY one is enough (demo: client portal perm → 200) |
+| denied → 403 `CustomResponseSchema(message="Permission Denied")` | `res.status(403)` | |
+| route needs `request: Request` param | `req` | decorator finds it in args/kwargs, else 400 |
+| `request.state.permissions` | `req.perms` | for permission-logging middleware |
+| order in get.py: `@router.get` → `@jwt_required` → `@check_permission` → `@use_master_db` → def | `router.get(path, auth, perm, handler)` | 1252 uses in dms |
+| ⚠️ `@check_permission` ABOVE `@router.get` → check NEVER runs (demo DELETE as nobody → 200 😱) | — | router registers the unwrapped func; route decorator must be TOP |
+| dms "rollout" mode: log-only `[SECURITY-LOGONLY] would deny` until `PERMISSION_ENFORCE_MODE=enforce` | — | they're fixing exactly that trap |
+| data-level: `fetch_accessible_customer_ids` + client_id filter | `find({clientId})` | permission ≠ which rows |
+| portal-only user → yes via fallback ✅; `@check_permission` above `@router.put` → route decorator must be on top ✅ | | otherwise check silently skipped |
+
+### Security checklist for every new endpoint (= same checklist in Express)
+| Check (Python / dms) | JS / MERN | Note |
+|---|---|---|
+| `@router...` on top, then `@jwt_required`, `@check_permission("dms.x.y")` | auth + permission middleware | 401 / 403 |
+| filter `client_id` / accessible customers | `find({clientId})` | data leak otherwise |
+| `response_model=` hides internal fields (pw_hash, tokens) | `select:false` / toJSON | Day 15 |
+| validate input with Pydantic model | zod / Joi | 422 |
+| never log tokens / passwords / DB hosts | same | logs end up in Slack |
+| ⚠️ never f-string SQL: demo `nobody' OR '1'='1` leaked EVERY user + hashes | NoSQL injection `{"$gt": ""}` | `express-mongo-sanitize` |
+| ✅ `text("... WHERE email = :e"), {"e": value}` or ORM `.filter(Users.email == value)` | parameterized | demo → [] |
+| f-string postcode → SQL injection, bound params ✅ (`text("... WHERE postcode = :p"), {"p": postcode}`); checklist: permission, client_id, Pydantic ✅ | | |
+
+### Day 22 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q185 | authN = who 401, authZ = permissions 403 ✅ | |
+| Q186 | one-way, stolen DB can't reveal passwords ✅ | encryption = two-way, leak the key → all passwords |
+| Q187 | yes (base64), can't change (signature) ✅ | no secrets in payload |
+| Q188 | raises ExpiredSignatureError → 401 ✅ | |
+| Q189 | ❌ "@permission" | ⚠️ string = `"dms.order.view.read"` (fallback `"dms.portal.order.view.read"`); decorator = `@check_permission(...)` — string = app.area.action |
+| Q190 | client_id filter + accessible customer ids ✅ | order_queryset(db, client_id), fetch_accessible_customer_ids |
+| Q191 | SQL injection → ORM filter / bound params ✅ | e.g. order_id = "1 OR 1=1" |
+| Q192 | permissions list, set by check_permission ✅ | = [primary] + fallbacks the ROUTE needs; read by permission-logging middleware |
+
+## 📌 Day 23
+
+### Redis as a cache (= `ioredis` get / set EX)
+| Python (redis-py) | JS (ioredis) | Note |
+|---|---|---|
+| `r = redis.Redis(...)` | `new Redis(REDIS_URL)` | in-memory key → value |
+| `data = r.get(key)` → `None` on miss | `await redis.get(key)` → null | sync in Python, no await |
+| `r.set(key, json.dumps(obj), ex=600)` | `redis.set(key, JSON.stringify(o), "EX", 600)` | ex = seconds TTL |
+| dms: `set(...)` then `expire(key, 60*10)` | `expire` | same thing, 2 calls |
+| `json.loads(data)` on hit | `JSON.parse` | ⚠️ Redis stores STRINGS (even 5 → "5") |
+| pattern: get → miss → fetch + set → return; hit → loads | same | cache-aside |
+| demo: MISS 1008 ms → HIT 0.4 ms → after TTL MISS again | — | |
+| key naming `f"{config.ENV}.perimeter:department"` | — | ENV prefix so dev/staging don't clash |
+| `r.ttl(key)`, `r.delete(key)` | same | delete = invalidate after data changes |
+| ⚠️ stale data until TTL ends | same | short TTL or delete on update |
+| Q: MISS vs HIT? → "radis call" | — | ⚠️ too thin. MISS = not in Redis → slow DB/API fetch → `set` with TTL → return. HIT = found → `json.loads` → return fast |
+| Q: store `{"id":1}`? → "json.dumps" | `JSON.stringify` / `JSON.parse` | ⚠️ half: `json.dumps` going IN **and** `json.loads` coming OUT |
+
+### TTL & cache invalidation (= `redis.expire` / `redis.del`)
+| Python | JS | Note |
+|---|---|---|
+| `r.set(k, v, ex=600)` / `r.expire(k, 600)` | `set(k, v, "EX", 600)` / `expire` | TTL = auto-wipe after N seconds |
+| `r.ttl(k)` → seconds left (-2 = gone) | `await redis.ttl(k)` | |
+| `r.delete(k)` after the DB changes | `redis.del(k)` | invalidation = wipe the board so the next read is fresh |
+| demo: cache "Warehouse" → DB renamed "Main Depot" → still HIT "Warehouse" 😱 → `delete` → MISS "Main Depot" | — | ⚠️ stale until TTL or delete |
+| dms `warm_order_static_cache` Celery beat every 30 min: clear → re-read DB → rewrite `OrderStaticData_*` (5-day TTL) | cron + BullMQ repeat job | "warming" = refill before users ask |
+| client-scoped data NOT put in shared keys | — | ⚠️ cache key without `client_id` = data leak between clients |
+| Q: rename dept, cache ex=600? → "old department name, r.delete(key)" ✅ | `redis.del(key)` | delete AFTER `db.commit()` (if before, a parallel request can re-cache the old value) |
+
+### Celery tasks (= BullMQ `queue.add` + `Worker`)
+| Python | JS | Note |
+|---|---|---|
+| `celery = Celery("dms.celery")` (`config/celery_worker.py:65`) | `new Queue("sms", { connection })` | the app/queue, broker = Redis |
+| `@celery.task(name="...")` on a function | `new Worker("sms", async job => ...)` | defines the background job |
+| `send_sms.delay(101)` | `await queue.add("send", { orderId: 101 })` | queue it, return immediately |
+| `send_sms.apply_async(args=[101], queue="x", countdown=60)` | `queue.add(..., { delay: 60000 })` | delay = with options (queue, delay) |
+| `send_sms(101)` (no `.delay`) | calling the fn directly | ⚠️ runs NOW in the API, blocks the request |
+| demo: direct 2.00 s ❌ vs `.delay()` 27 ms ✅ (state PENDING) | — | worker does it after |
+| worker = separate process: `celery -A app.dependencies.config.celery_worker.celery worker` | `node worker.js` | ⚠️ no worker running = tasks just sit in the queue |
+| args must be JSON-able: pass `order_id`, not the ORM object / db session | `job.data` is JSON | ⚠️ worker opens its own `db = next(get_db())` |
+| ⚠️ never `res.get()` inside a task (blocks/deadlocks) | — | Celery raises RuntimeError |
+| dms: `offload_webhook_dispatcher.delay()` in `event_ingest.py:577` | — | |
+| Q: why Celery for email? / `.delay(order)`? → "so API responds fast; pass order.id not the object" ✅ | — | ORM object is not JSON-able + would be stale/detached in worker |
+
+### Celery beat (= `node-cron` / BullMQ repeatable jobs)
+| Python | JS | Note |
+|---|---|---|
+| `celery.conf.beat_schedule = {"name": {"task": "...", "schedule": crontab(...)}}` | `cron.schedule("*/30 * * * *", fn)` | dms has 67 scheduled entries (`celery_worker.py:183`) |
+| `crontab(minute="*/30")` | `"*/30 * * * *"` | every 30 min |
+| `crontab(minute=0, hour="1-7")` | `"0 1-7 * * *"` | hourly 01:00–07:00 |
+| `crontab(hour=3, minute=0)` | `"0 3 * * *"` | daily 03:00 |
+| `crontab(minute=0, hour=9, day_of_week="mon")` | `"0 9 * * 1"` | Monday 09:00 |
+| ⚠️ `crontab(hour=3)` alone = EVERY MINUTE of 3am (minute defaults to `*`) | same in cron | always set `minute` |
+| beat = only the clock ⏰, it QUEUES tasks; a worker still runs them | — | run `celery beat` + `celery worker` |
+| ⚠️ run ONE beat process only | — | 2 beats = every task runs twice |
+| ⚠️ dms schedules are UTC: `hour="1,2", minute=30` + task checks UK time → 02:30 UK all year (BST/GMT) | — | timezone trick |
+| demo `remaining_estimate`: */30 → 19 min, 1-7am → 619 min, Mon 9am → 9739 min | — | |
+| Q: daily 06:15? / beat without worker? → "crontab(hour=6, minute=15); tasks sit in the queue" ✅ | `"15 6 * * *"` | they pile up and all run once a worker starts |
+
+### Async (Celery) vs inline (= BullMQ job vs `await` in the route)
+| Python | JS | Note |
+|---|---|---|
+| inline: fast (< ~1 s), the user needs the result now, must share the same DB transaction | `await` in the Express route | e.g. GET order, update status |
+| Celery: slow/heavy, "processing…" is OK, retries help | `queue.add(...)` | e.g. CSV export, emails, webhooks, 3rd-party APIs |
+| return `{"task_id": res.id}` → frontend polls / gets notified | return jobId | 202-style flow |
+| `@celery.task(bind=True, max_retries=3)` + `self.retry(countdown=10)` | `{ attempts: 3, backoff }` | dms exports: `EXPORT_TASK_MAX_RETRIES` (`file_operations/celery_task.py:57`) |
+| ⚠️ args = ids only (JSON) | `{ orderId }` not a Mongoose doc | |
+| ⚠️ `.delay()` BEFORE `db.commit()` → worker may not find the new row yet | same race | commit first, then `.delay()` |
+| Q: 40 s export → ? → "Celery, too slow for a request and retries help" ✅ | — | also: request timeouts (~30–60 s gateway) would kill it inline |
+
+### Day 23 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q193 Redis in dms? | "order and route data for fast fetch" | ⚠️ half: (1) CACHE (static data, departments) ✅ (2) Celery BROKER = the task queue (3) token revocation list (`revocation.py`) |
+| Q194 hit vs miss? | "radis vs caching" | ⚠️ wrong. HIT = key found → `json.loads` → return fast. MISS = `get` → None → fetch DB → `set(..., ex=)` → return. (2nd time this was thin, revise!) |
+| Q195 TTL? dept cache? | (asked for answer) | TTL = Time To Live, seconds until Redis auto-deletes the key. Dept cache = `expire(key, 60*10)` = 10 min |
+| Q196 why json.dumps? | "because Redis stores strings, dict must become a string" ✅ | + `json.loads` on the way out |
+| Q197 task(101) vs .delay(101)? | "task(101) runs now and blocks, delay queues it for worker" ✅ | demo 2.00 s vs 27 ms |
+| Q198 why order_id not object? | "objects aren't JSON-able, worker re-queries by id" ✅ | + worker gets FRESH data from its own session |
+| Q199 crontab(minute="*/15")? | "every 15 minutes" ✅ | :00 :15 :30 :45 every hour = cron `*/15 * * * *` |
+| Q200 get_depots cache | `data = r.get("depots"); if data: return json.loads(data)` | ⚠️ half: HIT branch only. MISS: `depots = load_depots_from_db(); r.set("depots", json.dumps(depots), ex=300); return depots` (5 min = 300 s) |
+
+## 📌 Day 24
+
+### Test functions & `assert` (= Jest `test` + `expect`)
+| Python | JS | Note |
+|---|---|---|
+| file `tests/test_fee.py`, fn `def test_...():` | `fee.test.js`, `test("...", () => {})` | ⚠️ names MUST start with `test_` or pytest skips them silently |
+| `assert delivery_fee(1500) == 0` | `expect(fee(1500)).toBe(0)` | plain `assert`, no matchers to learn |
+| `assert x is None`, `assert "a" in lst`, `assert len(r) == 2` | `toBeNull()`, `toContain()`, `toHaveLength(2)` | any Python expression |
+| `with pytest.raises(ValueError): set_qty(0)` | `expect(() => setQty(0)).toThrow()` | passes only if it raises |
+| `pytest -q` / `pytest tests/test_fee.py::test_x` / `-k "fee"` | `jest` / `jest -t "fee"` | run all / one / by name |
+| demo: `...F` → `assert 50 == 0  where 50 = delivery_fee(999)` | Jest diff | pytest shows the real values on fail |
+| dms: `tests/` + `conftest.py`, 555 `test_*.py` files; `pytest.raises(ValueError)` for `offload_depot` > 50 chars (`test_bjs52349_offload_location.py:108`) | — | |
+| class `TestX:` grouping (no `self.` setup needed) | `describe("X", ...)` | methods also start with `test_` |
+| Q: test fee(1000)==0 / `def check_postcode()`? → pasted the 1500 example, Q2 blank | — | ⚠️ copied example. Needed `def test_free_at_1000(): assert delivery_fee(1000) == 0` (boundary test!). `check_postcode` = NOT collected, never runs, fake green |
+
+### Fixtures & `conftest.py` (= Jest `beforeEach` / `afterEach` / `jest.setup.js`)
+| Python | JS | Note |
+|---|---|---|
+| `@pytest.fixture def sample_order(): return {...}` | `let order; beforeEach(() => { order = {...} })` | reusable setup |
+| `def test_qty(sample_order):` | uses outer `let` var | injected by PARAMETER NAME (like `Depends`) ⚠️ typo in name = "fixture not found" |
+| `yield order` then cleanup code | `beforeEach` + `afterEach` | setup → test → cleanup in ONE fn |
+| `scope="function"` (default) | `beforeEach` | fresh per test |
+| `scope="session"` | `beforeAll` (global) | once per whole run, for slow things (build DB) |
+| fixture can take another fixture: `def sample_order(fake_db):` | — | chains, like Depends chains |
+| `conftest.py` = shared fixtures, NO import needed | `jest.setup.js` / `setupFilesAfterEnv` | ⚠️ never `import conftest` |
+| `@pytest.fixture(autouse=True)` | `beforeEach` at top level | runs for every test without asking |
+| demo order: SESSION open once → (setup → test → cleanup) ×2 → SESSION close | — | `pytest -s` shows prints |
+| dms `tests/conftest.py`: `session_db` (session) builds + seeds SQLite once; `db_session` (function) copies it per test → each test gets a clean DB; also `auth_headers`, `mock_jwt_and_permissions` | — | tests never touch MySQL/staging |
+| Q: driver fixture + session vs function scope? | (asked for answer) | `@pytest.fixture def driver(): return {...}` + `def test_driver_name(driver): assert driver["name"] == "Sam"`. session_db = slow build+seed ONCE; db_session = cheap copy per test → isolated, no test sees another test's writes |
+
+### Testing API endpoints (= Supertest `request(app).get(...)`)
+| Python | JS | Note |
+|---|---|---|
+| `client = TestClient(app)`; `res = client.get("/orders/101", headers=AUTH)` | `await request(app).get("/orders/101").set("Authorization", t)` | calls the app in-memory, no real server |
+| dms: `AsyncClient(transport=ASGITransport(app=_app), base_url="http://test")` → `await client.get(...)` | same | async version; `asyncio_mode = "auto"` in pyproject → no `@pytest.mark.asyncio` needed |
+| `res.status_code`, `res.json()` | `res.status`, `res.body` | ⚠️ `status_code` not `status` |
+| `app.dependency_overrides[get_db] = lambda: test_db` | `mongodb-memory-server` / jest.mock | swap a `Depends` for tests 🪄 |
+| ⚠️ `app.dependency_overrides.clear()` after (yield fixture) | — | else the override leaks into other tests |
+| demo: 200 `{'db': '🧪 test DB'}` / 404 / 401 — real `get_db` (staging) never called | — | |
+| test the sad paths too: 401 no token, 403 no permission, 404, 422 bad body | same | most bugs live there |
+| dms `client` fixture: overrides `get_db` with `db_session` + adds `auth_headers` automatically | — | `tests/conftest.py:198` |
+| Q: POST qty 0 → 422 / what does dependency_overrides do? | (asked for answer) | `res = client.post("/orders", json={"qty": 0}); assert res.status_code == 422` (Pydantic `Field(gt=0)`). Override swaps `get_db` → test DB, so tests never write to the STAGING DB that `.env` points at |
+
+### Factories & mocking (= faker/fishery + `jest.mock`)
+| Python | JS | Note |
+|---|---|---|
+| `class OrdersFactory(SQLAlchemyModelFactory): class Meta: model = Orders` | `fishery` `Factory.define(...)` | dms `tests/factories/factories.py` |
+| `OrdersFactory(owner_id=86, is_deleted=False)` | `orderFactory.build({ ownerId: 86 })` | defaults for everything, override only what the test cares about |
+| `factory.Sequence` / `factory.Faker("name")` | `faker.person.fullName()` | unique ids / fake data |
+| `with patch("app.utils.utility.fire_and_forget") as faf:` | `jest.mock("../utils/utility")` | replace a real call with a fake (MagicMock) |
+| `faf.assert_called_once()` / `faf.call_count == 1` / `faf.call_args` | `toHaveBeenCalledTimes(1)` / `toHaveBeenCalledWith(...)` | check it was called, how |
+| `patch(..., return_value=200)` / `side_effect=TimeoutError` | `mockReturnValue(200)` / `mockRejectedValue(err)` | fake result / fake failure |
+| ⚠️ patch where it's USED (`"orders.sms.send_sms"` / module that imported it), not where defined | jest.mock path | wrong path = real call still happens |
+| demo: real `send_sms` raises "💸 REAL SMS" → patched → `call('07700900000', 'Order 3 delivered')` | — | |
+| mock: SMS, email, S3, other services, `fire_and_forget` webhooks; DON'T mock the thing you're testing | — | |
+| Q: patch send_email + why factory? | (asked for answer) | `with patch("app.services.email.send_email") as fake: ...; fake.assert_called_once()`. Factory = auto defaults for all columns, override only what matters → short, readable, survives new NOT NULL columns |
+
+### Running tests (= `npx jest` flags)
+| Python | JS | Note |
+|---|---|---|
+| `poetry run pytest` | `npx jest` | all tests |
+| `pytest tests/test_fee.py::test_x` | `jest fee -t "x"` | one test |
+| `pytest -k qty` → "1 selected / 3 deselected" | `jest -t qty` | name filter (substring, `and`/`or`/`not` allowed) |
+| `pytest -x` | `jest --bail` | stop at first failure |
+| `pytest -v` / `-vv` / `-q` | `--verbose` / `--silent` | more / less output |
+| `pytest -s` | (console shown by default) | ⚠️ pytest HIDES print() unless `-s` |
+| `pytest --lf` | `jest --onlyFailures` | rerun only last failed |
+| `pytest --cov=app --cov-report=term-missing` → `fee.py 83% missing 7` | `jest --coverage` | which lines never ran |
+| dms `make test_only`: `docker-compose --env-file .env.testing up -d` + `pytest --cov app/` | `npm test` script | uses `.env.testing`, NOT `.env` (staging) |
+| ⚠️ two `test_orders.py` in different folders w/o `__init__.py` → "import file mismatch" error | — | unique test file names |
+| Q: -k + stop? / print hidden? → "pytest -k order -x; pytest hides print, use -s" ✅ | `jest -t order --bail` | |
+
+### Day 24 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q201 how pytest finds tests | "files and functions starting with test_" ✅ | + classes `TestX` (no `__init__`); also `*_test.py` files |
+| Q202 test raises | `with pytest.raises(ValueError): set_qty(0)` ✅ | bonus `match="qty"` checks the message |
+| Q203 how fixture reaches test | "by parameter name, pytest injects it" ✅ | like `Depends` |
+| Q204 scope="session" | "created once per whole test run, shared by all tests" ✅ | dms `session_db` |
+| Q205 API → test DB | "dependency_overrides[get_db] swaps in the test db_session" ✅ | SQLite copy per test, never staging |
+| Q206 why mock | "no real SMS or cost, and tests stay fast" ✅ | + reliable (no flaky network) + can fake failures with `side_effect` |
+| Q207 only "order" tests | "pytest -k order" ✅ | dms: `poetry run pytest -k order` |
+| Q208 tests for calculate_total | (asked for answer) | 3 tests: `(2,500)==1000`, coupon `== pytest.approx(900)`, express `==1150` (+ combo 1050). ⚠️ floats → `pytest.approx` (0.1*3 != 0.3) |
+
+## 📌 Day 25
+
+### Calling other APIs: `requests` / `httpx` (= axios / fetch)
+| Python | JS | Note |
+|---|---|---|
+| `res = requests.get(url, params={"page": 1}, headers=h, timeout=10)` | `axios.get(url, { params, headers, timeout: 10000 })` | ⚠️ timeout in SECONDS (axios = ms) |
+| `requests.post(url, json=payload)` | `axios.post(url, payload)` | `json=` sends JSON + sets header |
+| `res.status_code`, `res.json()` | `res.status`, `res.data` | json() is a METHOD |
+| `res.raise_for_status()` → `HTTPError` | axios throws on 4xx/5xx by default | ⚠️ requests does NOT throw on 404/500 — demo got status 404 silently |
+| `except requests.Timeout:` | `ECONNABORTED` | demo: `timeout=1` gave up after 1.0 s instead of hanging |
+| no timeout = waits forever ⏳ | same with fetch | ⚠️ ALWAYS set a timeout (worker hangs for ever) |
+| `async with httpx.AsyncClient(timeout=10) as c: r = await c.get(url)` | `await axios.get(url)` | use httpx in `async def`; ⚠️ `requests` blocks the event loop |
+| dms `InternalRequest(method, path, service=..., timeout=, max_retries=, retry_status_codes=).send_request()` → `(status, data)` | custom axios instance | wraps `requests.request(...)`, default `REQUEST_TIMEOUT = 60` s, auth token, error mapping (`internal_requests.py:170`) |
+| Q: GET page=2 5 s + raise / 500 then .json()? | (asked for answer) | `res = requests.get("https://partner/api/orders", params={"page": 2}, timeout=5); res.raise_for_status(); data = res.json()`. 500 w/o check → no error, `.json()` parses an error body (or `JSONDecodeError` on HTML) → bad data flows on silently |
+
+### Retries with `tenacity` (= `axios-retry` / `p-retry`)
+| Python | JS | Note |
+|---|---|---|
+| `@retry(stop=stop_after_attempt(4), wait=wait_exponential(multiplier=0.2))` | `axiosRetry(axios, { retries: 3, retryDelay: exponentialDelay })` | decorator wraps the fn |
+| `stop_after_attempt(n)` / `stop_after_delay(3)` | `retries: n` | give up after n tries / 3 s |
+| `wait_exponential(multiplier=0.2)` → 0.2 s, 0.4 s, 0.8 s… | exponentialDelay | demo: tries at 0.00 → 0.20 → 0.60 s ✅ |
+| `retry=retry_if_exception_type(Temporary)` | `retryCondition: isNetworkOrIdempotentRequestError` | only retry TEMPORARY errors |
+| retry: timeout, ConnectionError, 502/503/504, 429 | same | ⚠️ never 400/404/422 → same answer every time (demo: gave up after 1 try) |
+| all tries fail → `RetryError` (`e.last_attempt.exception()`) | throws last error | `reraise=True` to get the original error instead |
+| dms `app/resources.py:67,101`: `@retry(stop=stop_after_delay(3), wait=wait_exponential(multiplier=0.2))` on DB + Redis connect at startup | — | also `InternalRequest(max_retries=, retry_status_codes=)` |
+| ⚠️ retrying a POST (create order) can create DUPLICATES | idempotency key | only retry safe/idempotent calls |
+| Q: retry which? / why backoff? → "503 and Timeout; backoff gives the server time to recover" ✅ | — | + instant retries ×100 = you DDoS the partner yourself |
+
+### AWS S3 with `boto3` (= `@aws-sdk/client-s3`)
+| Python | JS | Note |
+|---|---|---|
+| `s3 = boto3.client("s3", region_name="eu-west-2")` | `new S3Client({ region })` | creds from env / IAM role, never hard-coded |
+| `s3.upload_file("pod.pdf", bucket, "pods/101.pdf")` | `s3.send(new PutObjectCommand({ Bucket, Key, Body }))` | from disk |
+| `s3.upload_fileobj(file.file, bucket, key)` | same with stream | FastAPI `UploadFile.file`; dms `qc/upload.py:43` (`file.file.seek(0)` first!) |
+| `s3.put_object(Bucket=, Key=, Body=bytes)` | `PutObjectCommand` | small bytes |
+| `s3.generate_presigned_url("get_object", Params={"Bucket": b, "Key": k}, ExpiresIn=3600)` | `getSignedUrl(s3, new GetObjectCommand(...), { expiresIn: 3600 })` | temp link, bucket stays PRIVATE |
+| demo: presign is LOCAL signing (fake creds worked offline) → `X-Amz-Expires=3600`, `X-Amz-Signature=…` | same | ⚠️ editing the URL breaks the signature |
+| `ResponseContentDisposition='attachment; filename="x.pdf"'` | same param | forces download (dms `qc/upload.py:93`) |
+| key = "path" inside bucket: `folder/YYYY-MM-DD/timestamp_name` | same | S3 has no real folders, `/` is just part of the key |
+| tests: `botocore.stub.Stubber` / `moto` | `aws-sdk-client-mock` | never hit real S3 in tests |
+| ⚠️ boto3 is SYNC → in `async def` it blocks | v3 SDK is async | use `def` route / threadpool |
+| Q: private POD download / 0-byte upload? → "presigned URL, bucket stays private; forgot file.file.seek(0)" ✅ | — | public bucket = every customer's PODs guessable by URL |
+
+### Kafka overview (= `kafkajs`)
+| Python | JS | Note |
+|---|---|---|
+| topic = append-only LOG of events ("order-events") | same | events are KEPT (not deleted when read) |
+| producer: `await producer.send_and_wait("topic", value)` | `producer.send({ topic, messages })` | publish "order 101 delivered" |
+| `value_serializer=lambda v: json.dumps(v).encode()` | `JSON.stringify` | bytes on the wire (like Redis strings) |
+| consumer: `AIOKafkaConsumer("topic", group_id="billing")` + `async for msg in consumer:` | `consumer.run({ eachMessage })` | each GROUP gets every event once |
+| offset = bookmark per group | same | demo: billing offset 3, tracking 2 → each reads at its own pace |
+| late joiner can replay old events | `fromBeginning: true` | demo: analytics read all 3 |
+| Kafka vs Celery: Celery = "do this job" (1 worker); Kafka = "this happened" (many listeners) | Kafka vs BullMQ | decouples services |
+| dms: `app/kafka/kafka_client.py` → `KafkaClient` (aiokafka, `send_message(topic, value, key)`), started in `resources.py` | — | `aiokafka ^0.13.0` |
+| `key=order_id` → same order's events stay IN ORDER (same partition) | `key` | ⚠️ no key = events for one order may arrive out of order |
+| ⚠️ consumers can get a message TWICE (at-least-once) → make handlers idempotent | same | |
+| Q: email vs delivered? offset? → "Celery for email, Kafka for delivered; offset is group bookmark" ✅ | — | |
+
+### Config & environment variables (= `process.env` + dotenv)
+| Python | JS | Note |
+|---|---|---|
+| `os.getenv("REGION", "USA")` | `process.env.REGION ?? "USA"` | missing → default (None if no default) |
+| `os.environ["SECRET_KEY"]` → KeyError if missing | `process.env.X` (undefined) | fail fast for REQUIRED settings |
+| `int(os.getenv("GSIT_API_TIMEOUT", 120))` | `Number(process.env.X ?? 120)` | ⚠️ env vars are ALWAYS strings: `"120" + 30` → TypeError |
+| `os.getenv("X", "false").lower() in ("1", "true", "yes")` | `process.env.X === "true"` | ⚠️ `bool("False")` → True (non-empty string) — demo |
+| `from dotenv import load_dotenv; load_dotenv()` | `import "dotenv/config"` | copies `.env` into `os.environ` |
+| ⚠️ dms `config.py:25`: `REGION` read BEFORE `load_dotenv()` → ignores `.env` value (comment says use `settings.REGION`) | same order trap | order matters! |
+| `class Environment(str, Enum)`: production / staging / development / testing; `ENV = os.getenv("ENV", Environment.PRODUCTION).lower()` | `NODE_ENV` | ⚠️ dms defaults to PRODUCTION if ENV unset |
+| `.env` in `.gitignore` (line 50); secrets in `.env` / CI vars | same | never commit secrets |
+| TODO in dms: move to `pydantic-settings` (`BaseSettings`) | `zod` env schema | typed + validated config |
+| Q: `getenv("MAX_RETRIES") > 2` / `FEATURE_ON=False` truthy? → "TypeError comparing str to int, use int(); non-empty string is truthy" ✅ | JS: `"3" > 2` is true (coerces!) | Python refuses to coerce — safer |
+
+### Day 25 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q209 why timeout= | "so a slow partner can't hang the worker forever" ✅ | dms default 60 s |
+| Q210 raise_for_status | "raises HTTPError on 4xx/5xx responses" ✅ | does nothing on 2xx |
+| Q211 client in async def | "httpx.AsyncClient, requests blocks the event loop" ✅ | |
+| Q212 retry which | "retry 503, 502, 504 and timeouts; not 400, 404, 422" ✅ | + 429 (with backoff), connection errors |
+| Q213 presigned URL | "temporary signed link to a private file, expires" ✅ | `ExpiresIn=3600` |
+| Q214 Kafka in 1 line | "services publish events, others consume them later" ✅ | decouples services |
+| Q215 why int(getenv) | "env vars are always strings, int() converts it" ✅ | sneaky: w/o int → set = "120" (str), unset = 120 (int) → type changes per env! |
+| Q216 secrets never in | "in code or git, use .env and CI variables" ✅ | + not in logs / error messages / frontend |
+
+## 📌 Day 26
+
+### Git workflow (= same as any MERN team)
+| Python | JS | Note |
+|---|---|---|
+| `git checkout development && git pull` | same | always branch from fresh `development` |
+| `git checkout -b BJS-12345-short-description` | same | dms style: ticket first (2023 `BJS-` branches); `-development` suffix when targeting dev |
+| `git add -p` | same | review each change chunk, avoid committing junk |
+| `git commit -m "BJS-12345: fix route lookup in crew swap"` | same | dms: `TICKET: imperative lowercase sentence` |
+| `git push -u origin BJS-12345-...` → PR in Bitbucket → review → merge | GitHub PR | "Merged in ... (pull request #8514)" |
+| flow: feature branch → `development` → `staging` → `master` (prod) | same | origin/HEAD = master |
+| ⚠️ never commit `.env`, test exports, big files | same | real commit: "Remove test export files committed by mistake" |
+| ⚠️ never push straight to development/staging/master | same | PR only |
+| `git pull --rebase origin development` before PR / fix conflicts | same | keep branch current |
+| Q: branch + commit for BJS-60001 / why add -p? → "BJS-60001-driver-notes-development; reviews each chunk, avoids junk" | — | ⚠️ branch ✅, add -p ✅, commit msg missing → `git commit -m "BJS-60001: add notes field to drivers"` |
+
+### pre-commit, flake8, isort, mypy, black (= husky + lint-staged + ESLint + Prettier + tsc)
+| Python | JS | Note |
+|---|---|---|
+| `.pre-commit-config.yaml` + `poetry run pre-commit install` (once) | husky + lint-staged | runs checks on staged files at `git commit` |
+| dms hooks: black-check, isort-check, mypy, flake8, interrogate | — | any fails → commit BLOCKED |
+| `black` | Prettier | formatter (code layout) |
+| `isort` (profile black, line 82) | `eslint-plugin-import` order | import order: stdlib → 3rd party → app |
+| `flake8` (`.flake8`: max_line_length 90) | ESLint | demo: F401 unused import, F841 unused var, E711 `== None`, E701 one-liner if, E302 blank lines |
+| `mypy` | `tsc --noEmit` | demo: "Missing return statement", "got str, expected dict \| None" |
+| `interrogate` | — | docstring coverage |
+| `make format_code` → `isort .` ; `black file.py` | `prettier --write` | AUTO-fix formatting |
+| `make lint` | `npm run lint` | run manually |
+| `git commit --no-verify` skips hooks | same | ⚠️ don't — and in dms CI lint is COMMENTED OUT, so pre-commit + reviewers are the ONLY lint gate (corrected T142) |
+| Q: E711 fix / black-flake8-mypy ↔ ? → "use is None; Prettier, ESLint, tsc" ✅ | — | |
+
+### Docker & docker-compose (= same as a Node app)
+| Python | JS | Note |
+|---|---|---|
+| `FROM python:3.12-alpine` | `FROM node:20-alpine` | base image |
+| `RUN pip install poetry==1.8.5` + `RUN poetry install --only main` | `RUN npm ci --omit=dev` | install deps |
+| copy `pyproject.toml`/`poetry.lock` BEFORE `COPY . /app` | copy `package*.json` first | ⚠️ layer cache: deps only reinstall when lock changes. dms local Dockerfile does `COPY . /app` FIRST → any code change = full `poetry install` again (slow rebuild) |
+| `EXPOSE 8000` + `CMD ["poetry","run","gunicorn","app.main:app",...]` | `CMD ["node","server.js"]` | gunicorn = prod server (≈ pm2) running uvicorn workers |
+| dms extras: tzdata (Europe/London), libreoffice, openjdk11, mariadb-dev | — | system libs for PDFs/exports + mysqlclient |
+| compose services: `dms-backend` 8000, `mysql` 3307→3306, `redis`, `celery-worker`, `celery-beat` | api + mongo + redis | same image, different `command:` for worker/beat |
+| `./start.sh` = cp example.env → .env + `docker-compose -f docker/local/docker-compose.yml up --build -d` | `docker compose up` | |
+| `docker compose ps` / `logs -f dms-backend` / `down` | same | |
+| ⚠️ inside compose, host = service name (`mysql`, `redis`), NOT localhost | same | `"3307:3306"` = host 3307 → container 3306 |
+| Q: redis host in compose / poetry install & gunicorn in MERN? → "redis, service name; npm ci --omit=dev, pm2" ✅ | — | localhost inside a container = the container itself |
+
+### CI: Bitbucket Pipelines (= GitHub Actions)
+| Python | JS | Note |
+|---|---|---|
+| `bitbucket-pipelines.yml` | `.github/workflows/ci.yml` | runs on every push |
+| `definitions: steps: - step: &BuildTestOnly` + reuse with `*BuildTestOnly` | reusable workflow / composite action | YAML anchors `&` define, `*` reuse |
+| `default:` (any branch / PR) → Build Only (No Push): `docker build -f ./docker/local/Dockerfile` | `on: pull_request` | proves the image builds |
+| `branches: development / staging / us-master` → Build Image Push | `on: push: branches: [...]` | image pushed → deploy (kube) |
+| `tags: '*.*.*'` → BuildAndPushTag | `on: push: tags` | versioned releases, can roll back |
+| `custom: regular_deploy_branch` | `workflow_dispatch` | manual / scheduled run |
+| ⚠️ dms: Sonar Scan + LintStep COMMENTED OUT, no pytest step ("TODO: Add linting steps later") | — | green CI = "image builds", NOT "code is correct" → run `make lint` + `pytest` yourself |
+| red pipeline → open failing step log, read bottom-up | same | like a traceback |
+| MERN CI usual: `npm ci → lint → test → docker build → push` | — | the ideal order |
+| Q: what does CI check on my branch / what to run before PR? → "only that the Docker image builds; make lint and pytest" ✅ | — | `poetry run pytest` + `make lint` (or pre-commit run --all-files) |
+
+### PR checklist before review (= same in MERN)
+| Python | JS | Note |
+|---|---|---|
+| up to date: `git fetch && git rev-list --left-right --count origin/development...HEAD` → behind / ahead | same | real: local `ay-review-code` was 444 behind, 0 ahead → `git pull --rebase origin development` |
+| `make lint` / `pre-commit run --all-files` clean | `npm run lint` | CI won't catch it (lint commented out) |
+| tests added + `poetry run pytest` green | Jest / Supertest | happy + sad paths (401/403/404/422) |
+| models changed → Alembic migration included + READ it (Day 21) | migration script | NOT NULL → `server_default` |
+| new endpoint: `@router` on top → `@jwt_required` → `@check_permission(...)` + `client_id` filter (Day 22) | auth middleware | ⚠️ missing = data leak |
+| `git diff origin/development... \| grep -n "print("` → none | `console.log` | no debug prints, no secrets, no test export files |
+| Celery: pass ids, commit before `.delay()`; Redis: invalidate on update | — | Day 23 |
+| PR description: WHY + how to test + ticket `BJS-xxxxx` | same | reviewer can't read your mind |
+| Q: 4 checklist items for notes endpoint + column → "migration, check_permission + client_id, tests, no debug prints" ✅ | — | + lint clean, up to date, PR description |
+
+### Day 26 quiz gotchas
+| Q | Answer | Note |
+|---|---|---|
+| Q217 branch style | "BJS-60001-driver-notes-development, ticket first then description" ✅ | |
+| Q218 before each commit | "pre-commit runs black, isort, flake8, mypy" ✅ | + interrogate (docstrings); needs `pre-commit install` once |
+| Q219 flake8 max line | "LENGT" (no number) | ⚠️ **90** (`.flake8`: `max_line_length = 90`). isort/black line_length = 82 |
+| Q220 isort checks | "SORTIG" | ⚠️ half: sorts IMPORTS — groups stdlib → 3rd party → app (`app.`), A–Z inside each; `isort -c` = check, `isort .` = fix |
+| Q221 ./start.sh | "copies example.env to .env and runs docker-compose up" ✅ | `up --build -d` → api + mysql + redis + worker + beat |
+| Q222 pipeline steps | "Build Only, Build Image Push; Sonar and Lint commented out" ✅ + bonus | Build Only = any branch; Build Image Push = development/staging/us-master/tags |
+| Q223 red pipeline first step | "open the failing step log and read it bottom-up" ✅ | then reproduce locally (`docker build -f ./docker/local/Dockerfile .`) |
+| Q224 5 PR checks | "up to date, make lint, pytest, migration, check_permission + client_id" ✅ | + no secrets/prints, PR description (why + how to test) |
