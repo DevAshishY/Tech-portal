@@ -697,12 +697,171 @@ def test_bad_qty():
 
 ---
 
-## 🚐 Project 1 lessons
-- `package-mode = false` in `pyproject.toml` for apps
-- Names are case-sensitive: `FastAPI`, not `Fastapi`
-- PUT → `model_dump(exclude_unset=True)`
-- Soft delete → `is_deleted = True` + 204
-- Save the file **before** `alembic --autogenerate`
-- Celery `include=["app.tasks"]` must match the file path
-- The Celery task opens its own `SessionLocal()`
-- The Celery queue lives in Redis **db 1**
+## 🚐 Project 1 · Mini-DMS ⭐
+
+> FastAPI + MySQL + Alembic + Redis cache + Celery worker.
+> Full guide: `project/project-1/important.md`
+
+❓ **Ask yourself**
+- Which 2 terminals do you need, and what runs in each?
+- What happens step by step on `POST /drivers`?
+- Which Redis db is the cache, the queue, the results?
+- How do you add a new column?
+
+### 🗺️ Big picture
+```
+GET  /drivers → Redis cache? HIT → return
+                             MISS → MySQL → save in cache (60 s) → return
+
+POST /drivers → MySQL INSERT → clear cache → task.delay(id) → 201 instantly
+                                                  │
+                              Redis db 1 (queue) ◀┘
+                                                  │
+                              Celery worker ──────┘ → SMS → UPDATE welcome_sent_at → clear cache
+```
+
+| File | Job |
+|---|---|
+| `app/main.py` | create app, add routers |
+| `app/database.py` | DB URL, engine, SessionLocal, Base, get_db |
+| `app/models.py` | tables (Drivers) |
+| `app/schemas.py` | Create / Update / Response |
+| `app/routers/drivers.py` | CRUD routes |
+| `app/cache.py` | Redis client + clear cache |
+| `app/celery_app.py` | Celery setup |
+| `app/tasks.py` | background jobs |
+| `alembic/env.py` | connects Alembic to models + DB |
+
+### ▶️ Run it every day
+```bash
+redis-cli ping                     # → PONG (MySQL + Redis start with Ubuntu)
+cd ~/Documents/ASHISH/Tech-portal/LEARNING/PYTHON/project/project-1
+```
+- **Terminal 1 · API**
+  ```bash
+  poetry run uvicorn app.main:app --reload
+  ```
+  → open http://127.0.0.1:8000/docs
+- **Terminal 2 · Worker**
+  ```bash
+  poetry run celery -A app.celery_app worker --loglevel=info --pool=solo
+  ```
+  → must show `send_welcome_message` and `ready.`
+- ⚠️ Changed `tasks.py`? **Restart the worker** (it doesn't auto-reload).
+
+### 🛠️ One-time setup
+1. **Database + user**: in `sudo mysql`
+   ```sql
+   CREATE DATABASE mini_dms;
+   CREATE USER 'mini_user'@'localhost' IDENTIFIED BY 'mini_pass_123';
+   GRANT ALL PRIVILEGES ON mini_dms.* TO 'mini_user'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+2. **Packages**: `poetry install`
+   - New project: `poetry init` + `poetry add fastapi uvicorn sqlalchemy pymysql cryptography alembic redis celery packaging`
+   - Add `package-mode = false` under `[tool.poetry]`
+3. **DB URL** in `database.py`
+   ```
+   mysql+pymysql://mini_user:mini_pass_123@localhost:3306/mini_dms
+   db   +driver   user      password      host      port  database
+   ```
+4. **Alembic**: `poetry run alembic init alembic`, then 3 changes in `env.py`:
+   ```python
+   from app import models  # noqa: F401                       # 1. load models
+   config.set_main_option("sqlalchemy.url", DATABASE_URL)   # 2. our DB URL
+   target_metadata = Base.metadata                          # 3. was None
+   ```
+   Then `poetry run alembic upgrade head` → tables created ✅
+- ⚠️ No `create_all()` in `main.py` → Alembic makes the tables. Never use both.
+
+### 🗄️ Change a table (Alembic)
+1. Edit `models.py` → **save**
+2. `poetry run alembic revision --autogenerate -m "add xyz"`
+3. **Read** the new file in `alembic/versions/`
+4. `poetry run alembic upgrade head`
+5. Add the field to `schemas.py` if the API needs it
+
+- Undo: `alembic downgrade -1` · Where am I: `alembic current` · List: `alembic history`
+- Our chain: `create drivers` → `add email` → `add welcome_sent_at` (head)
+
+### 🔍 MySQL quick commands
+```bash
+mysql -u mini_user -p mini_dms
+```
+```sql
+SHOW TABLES;
+DESCRIBE Drivers;
+SELECT id, name, welcome_sent_at FROM Drivers ORDER BY id DESC LIMIT 5;
+SELECT * FROM alembic_version;
+```
+- Start fresh (⚠️ deletes data): `DROP DATABASE mini_dms; CREATE DATABASE mini_dms;` → `alembic upgrade head`
+- ⚠️ Other DBs on this laptop (`alok`, `drmo`, `fastapi_db`, `help_centre`…) are not ours
+
+### 💾 Backup & restore
+- Git keeps the **structure** (migrations). A backup keeps structure **+ data**.
+```bash
+mysqldump -u mini_user -p mini_dms > ~/backups/mini_dms_backup.sql     # save
+mysql     -u mini_user -p mini_dms < ~/backups/mini_dms_backup.sql     # restore
+```
+- `>` = save out · `<` = load in
+- After a restore, **skip** `alembic upgrade head` (the version comes back too)
+- Never put backups in git (`*.sql` is in `.gitignore`)
+
+### ⚡ Redis cache
+- Key: `mini_dms:drivers:list:page=1:limit=10`
+- HIT → return it · MISS → MySQL → `set(key, json.dumps(data), ex=60)`
+- Any change (POST / PUT / DELETE / task) → `db.commit()` → `clear_drivers_list_cache()`
+- Check:
+  ```bash
+  redis-cli keys "mini_dms:*"
+  redis-cli ttl  "mini_dms:drivers:list:page=1:limit=10"    # -2 = gone
+  ```
+- ⚠️ datetime breaks `json.dumps` → use `.model_dump(mode="json")`
+
+### 🥬 Celery
+- **Why?** Slow work (SMS, email) shouldn't make the user wait.
+- API drops a 🎫 ticket in Redis and answers at once. The worker does the job later.
+- `task(57)` → runs now, API waits · `task.delay(57)` → queued
+- Worker stopped? Tickets wait in Redis. Nothing is lost.
+- ⭐ Task rules:
+  - pass the **id**, not the object
+  - call `.delay()` **after** `db.commit()`
+  - task opens its own `SessionLocal()` and closes it
+  - task changes data → `commit()` + clear cache
+
+| Redis db | Used for | Check |
+|---|---|---|
+| 0 | cache | `redis-cli keys "mini_dms:*"` |
+| 1 | task queue | `redis-cli -n 1 llen celery` |
+| 2 | task results | `redis-cli -n 2 keys "*"` |
+
+- ⚠️ `redis-cli keys "*"` only shows db 0 → the queue looks empty. Use `-n 1`.
+
+### 🧪 Tests
+- Tests never touch real MySQL, Redis or Celery:
+  - MySQL → SQLite in memory (`dependency_overrides[get_db]`)
+  - Redis → `FakeRedis` (`monkeypatch`)
+  - `.delay()` → `FakeTask` (`monkeypatch`)
+- Run: `poetry run pytest -q`
+- TestClient needs `httpx2`: `poetry add --group dev httpx2`
+
+### ➕ Recipes
+- **New column** → model → autogenerate → read → upgrade → schema
+- **New table** → model → schemas → `routers/vans.py` + `include_router` → autogenerate → upgrade
+- **New task** → `@celery.task` (takes ids) → `.delay(id)` after commit → restart worker
+
+### 🆘 Troubleshooting
+| Problem | Fix |
+|---|---|
+| `Did you mean 'FastAPI'?` | names are case-sensitive |
+| `mysql>` shows `->` | missing `;` |
+| `Table ... doesn't exist` | `alembic upgrade head` |
+| autogenerate finds nothing | save `models.py` |
+| `{"name": null}` → 500 | `model_dump(exclude_unset=True, exclude_none=True)` |
+| new driver not in the list | cache not cleared after commit |
+| `datetime is not JSON serializable` | `.model_dump(mode="json")` |
+| `has no attribute 'celery'` | file not saved / no `celery = Celery(...)` |
+| `No module named 'app.tasks'` | `tasks.py` must be in `app/` |
+| `No module named 'packaging'` | `poetry add packaging` |
+| task never runs | worker not running / restart it |
+| `ROLLBACK` in worker log | normal, harmless |
