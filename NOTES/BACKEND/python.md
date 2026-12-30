@@ -1,4 +1,4 @@
-# 🐍 Python + FastAPI
+# 🐍 Python + FastAPI: Interview-Ready Guide
 
 > Simple explanations, small examples, and a ready **🎤 interview answer** for every topic.
 > Built from `python.md`, `short-python.md` and `short2.md`.
@@ -29,6 +29,7 @@ Example, for "What is `yield`?":
 
 ## 🗺️ Contents
 
+0. [Tech Words: What & Why ⭐](#-part-0--tech-words-what--why-) ← read first
 1. [Python Core](#-part-1--python-core)
 2. [OOP: Classes](#-part-2--oop-classes)
 3. [Advanced Python](#-part-3--advanced-python)
@@ -41,6 +42,190 @@ Example, for "What is `yield`?":
 10. [Testing + Tools](#-part-10--testing--tools)
 11. [My Project Story](#-part-11--my-project-story-)
 12. [Rapid-Fire Q&A](#-part-12--rapid-fire-qa)
+
+---
+
+# 📚 Part 0 · Tech Words: What & Why ⭐
+
+> Read this first. Interviewers love asking **"Why did you use X?"**
+> For every word: **what it is** (simple) → **why we use it** → **what goes wrong without it**.
+
+## 🧩 The big picture: one request through the whole stack
+
+```
+ Client (browser / app)
+    │  HTTP request + JWT token
+    ▼
+ uvicorn  (server: listens on port 8000)
+    ▼
+ FastAPI  (routes)  ──► Pydantic (checks the input)
+    │
+    ├──► Redis (cache)   fast copy? → return it
+    │
+    ├──► SQLAlchemy (ORM) ──► MySQL (database)
+    │                            ▲
+    │                     Alembic (changes the table structure)
+    │
+    └──► Celery task .delay() ──► Redis (queue) ──► Worker (does slow jobs)
+```
+
+---
+
+## 🛠️ Setup & running
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **Poetry** | a package manager: installs libraries and locks versions | everyone gets the **same versions** (`poetry.lock`) | "works on my machine", broken by version clashes |
+| **Virtual env (.venv)** | a private folder of packages for one project | Project A and Project B can need different versions | installing globally breaks other projects |
+| **pyproject.toml** | the project's config file | lists dependencies + tool settings (black, flake8) | settings scattered everywhere |
+| **uvicorn** | the **server** that listens on a port | FastAPI can't open a port by itself | your API can't receive any request |
+| **ASGI** | the standard "plug" between server and app | lets uvicorn talk to FastAPI, and supports async | — |
+| **`--reload`** | restarts the server when you save | fast development | restart by hand after every change |
+
+---
+
+## ⚡ API layer
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **API** | a door other programs use to ask your app for data | the frontend/mobile app talks to the backend | — |
+| **REST** | a style: URL = noun, method = action | predictable, standard URLs (`GET /drivers/5`) | messy URLs like `/getDriverById` |
+| **Endpoint / route** | one URL + method (`POST /drivers`) | each action has its own address | — |
+| **FastAPI** | a Python framework for APIs | auto-validation, auto `/docs`, `Depends`, fast | write validation and docs by hand |
+| **Swagger / OpenAPI** | the auto-generated `/docs` page | test and share the API without extra tools | write API docs by hand |
+| **Pydantic** | checks and converts input data | bad input → a clean 422 instead of a crash | wrong data reaches the DB and causes 500 errors |
+| **Schema** | the shape of the data (which fields, which types) | a clear contract between frontend and backend | guessing which fields exist |
+| **Serialize / deserialize** | Python object ↔ JSON text | data must be text to travel over HTTP or into Redis | you can't send objects over the network |
+| **Dependency Injection (`Depends`)** | FastAPI gives a route what it needs (DB session, user) | reusable, clean routes, easy to test | the same setup code copied into every route |
+| **Middleware** | code that runs around **every** request | logging, timing, CORS in one place | the same code repeated in every route |
+| **CORS** | browser rule: which websites may call your API | lets your React site (another domain) call the API safely | the browser blocks frontend requests |
+| **Status code** | a number that says how it went (200, 404, 500) | the client knows instantly what happened | the client must read text to guess |
+| **Idempotent** | doing it twice = the same result as once | safe retries: GET, PUT and DELETE are idempotent; POST is not | a retried POST creates duplicate orders |
+
+---
+
+## 🗄️ Database layer
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **MySQL** | a relational database: tables + rows | stores data permanently, with relations and rules | data is lost on restart |
+| **ORM** | tables ↔ Python classes, rows ↔ objects | write Python instead of SQL, and stay safe from SQL injection | raw SQL strings everywhere, open to injection |
+| **SQLAlchemy** | Python's most popular ORM | models, queries, sessions, relationships | — |
+| **Model** | a Python class = one table | defines columns in code | — |
+| **Engine** | the connection pool to the DB (**1 per app**) | reuses connections, which is fast | opening a new connection every time is slow |
+| **Session** | one unit of work (**1 per request**), like a shopping cart | collects changes, then `commit` saves them all together | half-saved data, leaked connections |
+| **`get_db`** | opens a session per request and **always closes** it | no connection leaks | the DB runs out of connections → the app freezes |
+| **Commit / Rollback** | save everything / undo everything | all or nothing | half-finished, broken data |
+| **Transaction** | a group of changes that succeed or fail **together** | money moved = taken from A **and** added to B | money disappears |
+| **Index** | a "book index" for a column | very fast searches on big tables | full table scans = slow queries |
+| **Foreign key** | a column pointing to another table's id | links data (order → driver) and blocks invalid links | orders pointing to drivers that don't exist |
+| **N+1 problem** | 1 query + 1 extra query per item | — (it's a bug to avoid) | 101 queries instead of 1 → slow page |
+| **Eager loading (`joinedload`)** | load related data in the **same** query | fixes N+1 | slow, chatty DB calls |
+| **Soft delete** | mark `is_deleted = 1` instead of deleting | can undo, keeps history and audits | data gone forever |
+| **Multi-tenant (`client_id`)** | one app serves many companies; each sees only its own data | data privacy between clients | Client A sees Client B's orders 🚨 |
+
+---
+
+## 🔄 Migrations: Alembic ⭐
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **Migration** | a **file** describing one change to the DB structure ("add email column") | every change is recorded, ordered and repeatable | people run ALTER by hand, and every DB ends up different |
+| **Alembic** | the tool that creates and runs migrations for SQLAlchemy | **git for your database structure** | no history, no undo, no team sync |
+| **autogenerate** | Alembic compares your models with the DB and writes the migration | saves writing ALTER by hand | — |
+| **upgrade head** | apply all migrations up to the latest | bring any DB up to date with one command | — |
+| **downgrade** | undo a migration | roll back a bad change | stuck with a broken schema |
+| **head** | the latest migration | — | — |
+
+**🎬 Story:** your team has 5 laptops + staging + production = 7 databases. You add an `email` column.
+- ❌ Without Alembic: you message everyone "please run this ALTER". Someone forgets → production crashes.
+- ✅ With Alembic: you commit the migration file, and everyone runs `alembic upgrade head`. All 7 DBs match ✅
+
+🎤 **Why Alembic?**
+> "Changing a SQLAlchemy model doesn't change the database. Alembic generates a migration file for each schema change, which goes into git like code. Every developer and server applies the same changes in the same order with `upgrade head`, and we can roll back with `downgrade`. `create_all` can only create new tables; it can't alter existing ones."
+
+---
+
+## ⚡ Cache: Redis
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **Cache** | a fast **copy** of data you read often (the technique) | avoid repeating slow DB queries | every request hits the DB → slow, heavy load |
+| **Redis** | an in-memory key-value store (the tool) | super fast (memory, not disk); also used as Celery's queue | — |
+| **Cache HIT / MISS** | found in the cache / not found | HIT = fast; MISS = go to the DB once, then save | — |
+| **TTL** | an expiry time on a cache key (`ex=300` = 5 min) | old data cleans itself up | stale data stays forever |
+| **Cache invalidation** | delete the cache key after the data changes | users see fresh data | the user updates something but still sees the old value |
+
+---
+
+## 🥬 Background jobs: Celery ⭐
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **Celery** | a tool that runs **slow jobs in the background** | the API answers instantly; slow work happens separately | the user waits 5–10 s for an SMS/email to send |
+| **Task** | one background job, a function marked `@celery.task` | defines **what** work to do | — |
+| **`.delay()`** | "put this task in the queue" | runs it in the background instead of now | calling `task()` directly blocks the request |
+| **Broker** | the **queue** where tasks wait (Redis db 1) | holds the "tickets" until a worker is free | — |
+| **Worker** | a separate process that picks up tasks and runs them | does the slow work outside the API | tasks just wait forever |
+| **Result backend** | where task results are stored (Redis db 2) | check whether a task finished and what it returned | — |
+| **Celery Beat** | a scheduler: drops tasks on a timer | daily reports, cleanup jobs (`crontab(hour=6, minute=0)`) | someone has to trigger jobs by hand |
+| **Retry** | run the task again if it fails | SMS provider down for 1 min → retry, and it works | a failed SMS is lost forever |
+
+**🎬 Story:** a restaurant 🍽️
+- **API** = the cashier · **Task** = the order ticket 🎫 · **Broker (Redis)** = the ticket rail · **Worker** = the kitchen 👨‍🍳 · **Beat** = an alarm clock that creates tickets at fixed times ⏰
+- The cashier doesn't cook. They write a ticket and serve the next customer.
+
+🎤 **Why Celery?**
+> "Some work is slow or unreliable, like sending SMS or emails, calling partner APIs, or generating reports. If the API did it inline, the user would wait, and a failure would break the request. With Celery, the API calls `.delay()` to put a task on a Redis queue and responds immediately, and a separate worker process runs the task, with retries if it fails. Celery Beat handles scheduled jobs."
+
+🎤 **When NOT to use Celery?**
+> "For fast work the user needs in the response, like a simple DB read. Celery adds complexity, so I use it only for slow, retryable or scheduled work."
+
+---
+
+## 🔐 Security
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **Authentication** | proving **who** you are (login) | — | anyone can call the API |
+| **Authorization** | checking **what** you're allowed to do | drivers can't delete clients | everyone can do everything |
+| **JWT** | a signed token sent with each request | the server knows who you are without a session lookup | log in on every request |
+| **Hashing (argon2)** | a one-way scramble of a password | a DB leak doesn't reveal passwords | passwords exposed in a leak 🚨 |
+| **Permission decorator** | `@check_permission("...")` on a route | access rules in one line per route | permission code copied everywhere |
+| **SQL injection** | an attacker puts SQL inside input | — (an attack to prevent: use the ORM or parameters) | an attacker reads or deletes your DB |
+
+---
+
+## 🧪 Quality & delivery
+
+| Word | What it is (simple) | Why we use it | Without it 😱 |
+|---|---|---|---|
+| **pytest** | a testing framework | catch bugs before users do | every change might break something silently |
+| **Fixture** | reusable test setup (a client, a fake DB) | no repeated setup code in tests | — |
+| **Mock / patch** | a fake replacement for an external thing (SMS, Redis) | tests are fast and don't send real SMS | tests spam real users and are slow and flaky |
+| **Lint (flake8)** | checks style + simple bugs | clean, consistent code; catches unused imports | messy code, more bugs in review |
+| **black / isort** | auto-formats code / sorts imports | no style arguments in reviews | — |
+| **mypy** | checks type hints | catches type bugs before running | — |
+| **pre-commit** | runs the checks automatically before each commit | bad code never gets committed | forgetting to run lint |
+| **Docker** | packs the app + its environment into an image | runs the same on every machine | "works on my machine" |
+| **docker-compose** | starts many containers together | API + MySQL + Redis + worker with one command | starting 4 things by hand |
+| **CI** | automatic checks on every push/PR | broken code is caught before merge | bugs reach production |
+| **Env vars (.env)** | config outside the code (DB URL, secrets) | different settings per environment; secrets stay out of git | passwords committed to git 🚨 |
+| **S3** | cloud file storage | store photos and PDFs cheaply; the DB keeps only the file key | huge files bloating the DB |
+| **Presigned URL** | a temporary private download link | share private files safely for a limited time | files public forever |
+| **Kafka** | an event stream: "this happened", many services listen | services react to events independently | services tightly coupled |
+
+---
+
+## ⏱️ Async words
+
+| Word | What it is (simple) | Why it matters |
+|---|---|---|
+| **Sync (blocking)** | wait until each step finishes | simple, but idle while waiting |
+| **Async** | while waiting on I/O, handle other work | one server handles many requests at once |
+| **Coroutine** | what an `async def` function returns; it runs only when awaited | forgot `await` → it never runs |
+| **Event loop** | the "waiter" that switches between async tasks | blocking it (`time.sleep`) freezes everything |
+| **Thread pool** | where FastAPI runs plain `def` routes | blocking code is safe there |
 
 ---
 
@@ -59,6 +244,97 @@ if name:
 
 🎤 **Say this**
 > "Python is an interpreted, dynamically typed language. Dynamic means a variable's type is decided at runtime, so I don't declare types. It uses indentation for blocks, which keeps the code clean. I use it for backend APIs with FastAPI."
+
+**Interpreted** = Python reads and runs your file **line by line, top to bottom**, with no separate compile step. It works like a cook following a recipe one line at a time 👨‍🍳
+**Used for:** backend APIs, automation scripts, data work, AI. Files end in `.py`.
+
+🎤 **Interpreted vs compiled?**
+> "A compiled language, like C or Go, is turned into machine code before running. Python is interpreted: the interpreter runs the code directly. Technically it first compiles to bytecode (`.pyc`), which the Python virtual machine then runs. That makes development fast, but raw execution is slower than compiled languages."
+
+---
+
+## 1.1a Installing & running Python
+
+```bash
+python3 --version     # Python 3.12.3
+which python3         # where it's installed → /usr/bin/python3
+python3               # opens the REPL (>>> prompt); type exit() to leave
+python3 app.py        # run a file
+```
+
+| Task | Command |
+|---|---|
+| Check the version | `python3 --version` |
+| Try code quickly | `python3` → the REPL |
+| Run a file | `python3 app.py` |
+| Install a package | `pip install x` / `poetry add x` |
+| Project config file | `pyproject.toml` |
+| Isolated packages | virtual env (`.venv/`) |
+| Switch Python versions | `pyenv` |
+
+💡 **REPL** = **R**ead, **E**val, **P**rint, **L**oop: type a line and see the result straight away.
+
+⚠️ **Why `python3`, not `python`, on Ubuntu?** Older Linux systems used `python` for **Python 2**, which is outdated and incompatible. Ubuntu names the modern one `python3` (and `pip3`). Inside a virtual env, or with `poetry run`, plain `python` works.
+
+🎤 "Python 2 reached end of life in 2020. Everything new is Python 3."
+
+---
+
+## 1.1b Comments, `print()` & variables
+
+**Comments**
+```python
+# single-line comment
+
+"""
+Multi-line string. Used as a docstring
+or a multi-line comment.
+"""
+```
+
+**print()**
+```python
+print("Job", 5001, "assigned")    # Job 5001 assigned  (commas add a space)
+print("a", "b", sep="-")          # a-b        sep = what goes BETWEEN the values
+print("Loading", end="...")       # Loading... end = what goes at the END (default: new line)
+```
+
+**Variables** = a **name that points to a value** (a label on a box 📦)
+```python
+job_id = 5001
+driver_name = "Ravi"
+driver_name = "Amit"          # reassign anytime
+job_id = "five"               # can even change type (dynamic typing)
+
+x, y = 10, 20                 # several at once
+x, y = y, x                   # swap in one line ✨
+a = b = 0                     # the same value for both
+MAX_QTY = 10                  # ALL_CAPS = "treat as a constant" (a convention, not enforced)
+```
+
+**Naming rules** (breaking these = an error)
+| Rule | ✅ OK | ❌ Error |
+|---|---|---|
+| letters, digits, `_` only | `order_id` | `order-id` (read as minus!) |
+| can't start with a digit | `driver_2` | `2nd_driver` |
+| no spaces | `job_id` | `job id` |
+| not a keyword | `class_name` | `class`, `if`, `None` |
+| case-sensitive | `name` ≠ `Name` | a common bug |
+
+**Naming style (PEP 8)** 🏢
+| What | Style | Example |
+|---|---|---|
+| variables, functions | `snake_case` | `order_id`, `get_db()` |
+| classes | `PascalCase` | `DriverCreate` |
+| constants | `UPPER_CASE` | `CLIENT_ID` |
+| internal/private | starts with `_` | `_helper()` |
+
+🎤 **What is PEP 8?**
+> "PEP 8 is Python's official style guide: snake_case names, 4-space indentation, sensible line lengths. Tools like black and flake8 enforce it automatically."
+
+⚠️ **Traps**
+- Python has **no `const`**. Anything can be reassigned; ALL_CAPS is only a signal.
+- `x, y = 1, 2, 3` → ❌ ValueError: too many values to unpack.
 
 ---
 
@@ -1775,6 +2051,11 @@ POST /drivers → validate (Pydantic) → INSERT → commit → clear cache
 | 22 | Are type hints enforced? | not by Python; FastAPI/Pydantic/mypy use them |
 | 23 | Shallow copy trap? | `b = a` is the same list → `a.copy()` |
 | 24 | Generator vs list? | lazy, low memory, one-time use / everything in memory |
+| 24a | Interpreted means? | runs line by line, no separate compile step (bytecode → Python VM) |
+| 24b | Dynamic typing? | the type is decided at runtime; a variable can change type |
+| 24c | What is PEP 8? | the official style guide (snake_case, 4 spaces) |
+| 24d | Why `python3` on Ubuntu? | `python` used to mean the outdated Python 2 |
+| 24e | Swap two variables? | `x, y = y, x` |
 
 ### ⚡ FastAPI + Pydantic
 
