@@ -1,4 +1,4 @@
-# 🐍 Python + FastAPI: Interview-Ready Guide
+# 🐍 Python + FastAPI
 
 > Simple explanations, small examples, and a ready **🎤 interview answer** for every topic.
 > Built from `python.md`, `short-python.md` and `short2.md`.
